@@ -1,6 +1,6 @@
 # Abdul's rule-based Ludo agent
 
-Updated November 17, 2026. Playing preferences; implementation status is tracked in Infrastructure_Progress.md.
+Updated November 23, 2026. Playing preferences; implementation status is tracked in Infrastructure_Progress.md.
 Goal: imitate Abdul's defensive, progress-focused style in a winner-only game.
 Strength must be tested; these are personal heuristics, not proven optimal rules.
 Use Rules.md for game mechanics. Discuss implementation separately, step by step.
@@ -47,8 +47,9 @@ How to choose between partial interventions against multiple threats remains ope
    pieces do not need saving. Urgent intervention against a near-winner may override.
 
 4. **Capture for useful benefit.** Prefer capture over otherwise comparable safe
-   advancement. Capturing a well-advanced opponent can beat private-lane entry
-   for an unthreatened piece; capturing a newly released piece does not.
+   advancement. Any safe capture beats private-lane entry for an unthreatened
+   piece, with no minimum opponent progress. Saving a threatened home-entry
+   piece takes precedence over ordinary captures, regardless of opponent progress.
    Accept risk when necessary to stop a near-winner and preserve a chance of first
    place. Entering the private lane is not itself winning.
    With equally safe capture choices, prefer a pair over a single, even a more
@@ -62,7 +63,7 @@ How to choose between partial interventions against multiple threats remains ope
    tie-breaking. Unsafe advanced captures are excluded before ranking progress.
 
 5. **Secure private-lane entry.** Prefer entry over ordinary safe advancement or
-   grouping, unless protection or a valuable capture takes priority. Do not keep
+   grouping, unless protection or a safe capture takes priority. Do not keep
    pieces outside merely to have somewhere to spend rolls.
 
 6. **Leave shelter carefully.** Keep a piece on a safe square when leaving exposes

@@ -2,7 +2,7 @@ from copy import deepcopy
 from Game.models import GameState, Move
 from Game.engine import play_turn
 from Game.rules import has_won, get_move_pieces
-from Game.constants import TRACK_START, TRACK_END, YARD
+from Game.constants import TRACK_START, TRACK_END, YARD, HOME_START, FINISHED
 from Game.rules import to_absolute, is_safe_square, legal_moves
 
 
@@ -266,3 +266,53 @@ class PersonalAgent:
                 best_moves.append(move)
 
         return best_moves
+
+    # Rule-5:
+    def home_entry_moves(self, state, moves):
+        entering = []
+
+        for move in moves:
+            after = self.simulate_move(state, move)
+            _, before_pieces = get_move_pieces(state, move)
+            _, after_pieces = get_move_pieces(after, move)
+
+            for b_p, a_p in zip(before_pieces, after_pieces):
+                if  (
+                    TRACK_START <= b_p.position <= TRACK_END 
+                    and HOME_START <= a_p.position <= FINISHED
+                ):
+                    entering.append(move)
+                    break
+        
+        return entering
+    
+    def capture_or_home_entry(self, state, moves):
+        home_moves = self.home_entry_moves(state, moves)
+
+        if not home_moves:
+            return self.preferred_capture_moves(state, moves)
+
+        threatened_entry_moves = []
+
+        for move in home_moves:
+            _, pieces = get_move_pieces(state, move)
+
+            # Check whether any selected piece is currently threatened.
+            for piece in pieces:
+                threats = self.capture_threats(state, move.player_id, piece.piece_id)
+                
+                # If yes, append this move once, then break the piece loop.
+                if threats:
+                    threatened_entry_moves.append(move)
+                    break
+
+
+        if threatened_entry_moves:
+            return threatened_entry_moves
+
+        captures = self.preferred_capture_moves(state, moves)
+
+        if captures:
+            return captures        
+
+        return home_moves

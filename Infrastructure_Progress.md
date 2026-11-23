@@ -162,6 +162,14 @@ Finish the planned manual review and address demonstrated bugs. Next development
 
 **Status:** Complete. Within the preferred capture category (safe pairs before safe singles), `preferred_capture_moves` keeps moves capturing the most advanced opponents, preserving ties. Advanced singles/pairs, unsafe advanced capture fallback, no duplicate pair entries, and unchanged inputs verified. All 91 tests pass. Cross-rule priorities and final move selection remain pending.
 
+## Task 46 — Personal agent: identify home-entry moves
+
+**Status:** Complete. `home_entry_moves` identifies shared-track to private-home/finish transitions. Single/pair entry, exact boundary, direct finish, already-home moves, ordinary track moves, releases, empty choices, and unchanged inputs verified. Fixed missing constant imports and an extra colon in the condition. All 92 tests pass. Comparing entry with other preferences remains pending.
+
+## Task 47 — Personal agent: capture versus home entry
+
+**Status:** Complete for this immediate-move comparison. Threatened home-entry choices take priority; otherwise use ranked safe captures, then home entry. Any safe capture qualifies regardless of opponent progress (November 23 decision). Fixed the saved `move`/`moves` typo. Rescue priority, capture ranking, low-progress captures, unsafe capture fallback, missing options, and unchanged inputs verified. All 93 tests pass. Final rule integration and full-turn planning remain pending.
+
 ## Workflow
 
 Explain → student implements → review/fix → test. Keep chunks understandable, preserve the student's code ownership, and avoid repeating demo edits or adding speculative infrastructure. The user authorized this cleanup; useful tests and existing results are retained.

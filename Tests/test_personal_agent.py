@@ -8,6 +8,54 @@ from Game.rules import legal_moves
 
 
 class PersonalAgentChecks(unittest.TestCase):
+    def test_capture_or_home_entry(self):
+        cases = (
+            ("low progress capture beats safe entry", [(0, 0, 50), (0, 1, 13), (1, 0, 3)], [(1,)]),
+            ("rank captures before entry", [(0, 0, 50), (0, 1, 13), (0, 2, 21), (1, 0, 3), (2, 0, 50)], [(2,)]),
+            ("rescue threatened home entrant", [(0, 0, 50), (0, 1, 13), (1, 0, 3), (3, 0, 10)], [(0,)]),
+            ("unsafe capture yields to entry", [(0, 0, 50), (0, 1, 13), (1, 0, 3), (2, 0, 40)], [(0,)]),
+            ("entry without capture", [(0, 0, 50)], [(0,)]),
+            ("capture without entry", [(0, 0, 13), (1, 0, 3)], [(0,)]),
+            ("neither", [], []),
+        )
+        for label, placements, expected in cases:
+            with self.subTest(case=label):
+                state = initial_state(4)
+                state.dice_roll = 3
+                for owner, piece, position in placements:
+                    state.players[owner].pieces[piece].position = position
+                moves = legal_moves(state, 3)
+                before, original_moves = deepcopy(state), deepcopy(moves)
+                actual = PersonalAgent().capture_or_home_entry(state, moves)
+                self.assertEqual([move.piece_ids for move in actual], expected)
+                self.assertEqual(PersonalAgent().capture_or_home_entry(state, []), [])
+                self.assertEqual(state, before)
+                self.assertEqual(moves, original_moves)
+
+    def test_home_entry_moves(self):
+        for positions, roll, expected in (
+            ([50, 0, 0, 0], 3, [(0,)]),
+            ([51, 0, 0, 0], 1, [(0,)]),
+            ([51, 0, 0, 0], 6, [(0,)]),
+            ([50, 50, 0, 0], 4, [(0,), (1,), (0, 1)]),
+            ([53, 0, 0, 0], 2, []),
+            ([48, 0, 0, 0], 3, []),
+            ([0, 0, 0, 0], 6, []),
+        ):
+            with self.subTest(positions=positions, roll=roll):
+                state = initial_state(4)
+                state.current_player_index = 2
+                state.dice_roll = roll
+                for piece, position in zip(state.current_player().pieces, positions):
+                    piece.position = position
+                moves = legal_moves(state, roll)
+                before, original_moves = deepcopy(state), deepcopy(moves)
+                actual = PersonalAgent().home_entry_moves(state, moves)
+                self.assertEqual([move.piece_ids for move in actual], expected)
+                self.assertEqual(PersonalAgent().home_entry_moves(state, []), [])
+                self.assertEqual(state, before)
+                self.assertEqual(moves, original_moves)
+
     def test_capture_progress_ranking(self):
         cases = (
             ("advanced single", [(0, 0, 12), (0, 1, 20), (1, 0, 3), (2, 0, 50)], 4, [(1,)]),
