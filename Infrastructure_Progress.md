@@ -178,6 +178,10 @@ Finish the planned manual review and address demonstrated bugs. Next development
 
 **Status:** Complete. `safe_moves` checks any supplied legal choice; `safe_capture_moves` filters captures then delegates to it. Existing capture tests and new ordinary-move, home-lane, deployment, empty-input, and state-preservation checks pass. All 95 tests pass. Safety means selected pieces are unthreatened after this move under the single-roll model; other pieces and full-turn planning are separate.
 
+## Task 50 — Reuse shared-square occupancy during legal-move generation
+
+**Status:** Complete; public-input validation regression corrected. `occupancy(state)` is computed once in `legal_moves` and passed through path/landing helpers. Claude reported random games 90→46 ms, all sampled agent helpers 57→27 ms, 345,018 old/new legal-choice comparisons, and the 64-game/18,130-choice audit passing. Those measurements were not rerun by Codex. Codex found that replacing `pieces_at` removed square validation from `count_pieces_at`/`has_blockade`; restored `validate_square(square)` and added a regression test for invalid ranges/types with and without supplied occupancy. All 96 tests pass after the fix. Rebuild occupancy after state changes; it is not a persistent cache.
+
 ## Workflow
 
 Explain → student implements → review/fix → test. Keep chunks understandable, preserve the student's code ownership, and avoid repeating demo edits or adding speculative infrastructure. The user authorized this cleanup; useful tests and existing results are retained.

@@ -7,6 +7,19 @@ from Game import rules
 
 
 class RulesValidationChecks(unittest.TestCase):
+    def test_occupancy_helpers_reject_invalid_squares(self):
+        """Cached occupancy must not bypass the public square validation."""
+        state = initial_state(4)
+        for function in (rules.count_pieces_at, rules.has_blockade):
+            for occupied in (None, rules.occupancy(state)):
+                for square, error in ((0, ValueError), (53, ValueError),
+                                      (True, TypeError), (1.5, TypeError),
+                                      ('1', TypeError), (None, TypeError)):
+                    with self.subTest(helper=function.__name__, square=square,
+                                      cached=occupied is not None):
+                        with self.assertRaises(error):
+                            function(state, square, 0, occupied)
+
     def test_numeric_validators(self):
         """Rolls, relative positions, and absolute squares have different limits."""
         for validate, low, high in [(rules.validate_roll, 1, 6),

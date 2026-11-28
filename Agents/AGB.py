@@ -339,10 +339,10 @@ class PersonalAgent:
             is_safe = True
 
             # Check each selected piece for threats in 'after'.
-            # If any is threatened, set is_safe to False and break.
             for piece_id in move.piece_ids:
                 threats = self.capture_threats(after, move.player_id, piece_id)
 
+                # If any is threatened, set is_safe to False and break.
                 if threats:
                     is_safe = False
                     break

@@ -108,18 +108,34 @@ def pieces_at(state: GameState, square: int) -> list[Piece]:
     
     return pieces
 
+def occupancy(state: GameState) -> dict[int, list[Piece]]:
+    # Map each absolute shared square to the pieces on it, computed once.
+    positions = {}
+
+    for player in state.players:
+        for piece in player.pieces:
+            square = to_absolute(player.color, piece.position)
+            
+            if square is not None:
+                positions.setdefault(square, []).append(piece)
+    
+    return positions
+
 def is_safe_square(square: int) -> bool:
     # Check whether an absolute square is safe, regardless of occupancy.
 
     validate_square(square)
     return square in SAFE_SQUARES
 
-def count_pieces_at(state: GameState, square: int, player_id: int) -> int:
+def count_pieces_at(state: GameState, square: int, player_id: int, occupied=None) -> int:
     # Count only this player's pieces on the absolute shared square.
-    
     get_player(state, player_id) # Reject a player ID that is not in this game.
+    validate_square(square) # Validate even when occupancy was supplied by the caller.
 
-    pieces = pieces_at(state, square)
+    if occupied is None:
+        occupied = occupancy(state)
+
+    pieces = occupied.get(square, [])
     count = 0
     for piece in pieces:
         if piece.player_id == player_id:
@@ -152,10 +168,10 @@ def shared_path(color: Color, position: int, destination: int) -> list[int]:
     
     return squares
 
-def has_blockade(state: GameState, square: int, player_id: int) -> bool:
+def has_blockade(state: GameState, square: int, player_id: int, occupied=None) -> bool:
     # Check whether the specified player owns a pair on this absolute square.
 
-    count = count_pieces_at(state, square, player_id)
+    count = count_pieces_at(state, square, player_id, occupied)
 
     if count > 2:
         # More than two same-player pieces on a shared square violates our rules.
@@ -163,7 +179,7 @@ def has_blockade(state: GameState, square: int, player_id: int) -> bool:
 
     return count == 2
 
-def opponent_blockade_at(state: GameState, square: int, player_id: int) -> bool:
+def opponent_blockade_at(state: GameState, square: int, player_id: int, occupied=None) -> bool:
     # Check for a pair owned by anyone except player_id, even on a safe square.
 
     get_player(state, player_id) # Validate the player. 
@@ -178,13 +194,14 @@ def opponent_blockade_at(state: GameState, square: int, player_id: int) -> bool:
             continue
         
         # Stop searching after finding an opponent's pair.
-        if has_blockade(state, square, player.player_id):
+        if has_blockade(state, square, player.player_id, occupied):
             exist = True
             break
     
     return exist
 
-def single_path_blocked(state: GameState, player_id: int, position: int, destination: int) -> bool:
+def single_path_blocked(state: GameState, player_id: int, 
+                position: int, destination: int, occupied=None) -> bool:
     # Check whether an opposing pair blocks a single piece 
     # on its shared path, including landing.
     
@@ -197,7 +214,7 @@ def single_path_blocked(state: GameState, player_id: int, position: int, destina
             continue
 
         # If opponent's blockade in the path, can't move, return True.
-        if opponent_blockade_at(state, square, player_id):
+        if opponent_blockade_at(state, square, player_id, occupied):
             return True
     
     return False
@@ -236,7 +253,7 @@ def move_destination(state: GameState, move: Move, dice_roll: int) -> int | None
         destination = first.position + dice_roll // 2
         return destination if destination <= FINISHED else None
 
-def can_land(state: GameState, move: Move, destination: int) -> bool:
+def can_land(state: GameState, move: Move, destination: int, occupied=None) -> bool:
     # Check landing occupancy; do not check the route/dice or change any pieces.
     
     # We get the player's selected pieces from the move.
@@ -246,6 +263,9 @@ def can_land(state: GameState, move: Move, destination: int) -> bool:
     # Finish is exempt from the two-piece limit; all four pieces may finish.
     if destination == FINISHED:
         return True
+
+    if occupied is None:
+        occupied = occupancy(state)
     
     # We check whether we have more of our pieces on the destination square or not.
     own_count = 0
@@ -270,7 +290,7 @@ def can_land(state: GameState, move: Move, destination: int) -> bool:
         return True
     
     # We also have to check for potential captures.
-    pieces_at_square = pieces_at(state, square)
+    pieces_at_square = occupied.get(square, [])
     opponents_at_square = []
 
     for piece in pieces_at_square:
@@ -306,6 +326,7 @@ def legal_moves(state: GameState, dice_roll: int) -> list[Move]:
                     Move(player.player_id, (first.piece_id, second.piece_id))
                 )
     
+    occupied = occupancy(state)
     for move in candidates:
         # Where would those pieces go with this roll?
         destination = move_destination(state, move, dice_roll)
@@ -321,11 +342,11 @@ def legal_moves(state: GameState, dice_roll: int) -> list[Move]:
             position = selected[0].position
 
             # Reject singles blocked by an opposing pair on an unsafe square.
-            if single_path_blocked(state, player.player_id, position, destination):
+            if single_path_blocked(state, player.player_id, position, destination, occupied):
                 continue
 
         # Check landing permission for both singles and pairs.
-        if can_land(state, move, destination):
+        if can_land(state, move, destination, occupied):
             # Keep this legal choice; do not apply it or choose for the agent.
             moves.append(move)
 
