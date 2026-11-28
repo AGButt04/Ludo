@@ -8,6 +8,53 @@ from Game.rules import legal_moves
 
 
 class PersonalAgentChecks(unittest.TestCase):
+    def test_safe_moves_include_non_captures(self):
+        state = initial_state(4)
+        state.dice_roll = 2
+        state.players[0].pieces[0].position = 14
+        state.players[0].pieces[1].position = 53
+        state.players[2].pieces[0].position = 40  # Can capture Red at 16.
+        moves = legal_moves(state, 2)
+        before, original_moves = deepcopy(state), deepcopy(moves)
+        agent = PersonalAgent()
+        self.assertEqual(agent.safe_moves(state, moves), [Move(0, (1,))])
+        self.assertEqual(agent.safe_capture_moves(state, moves), [])
+        self.assertEqual(agent.safe_moves(state, []), [])
+        self.assertEqual(state, before)
+        self.assertEqual(moves, original_moves)
+        state = initial_state(4)
+        state.dice_roll = 6
+        moves = legal_moves(state, 6)
+        self.assertEqual(agent.safe_moves(state, moves), moves)
+
+    def test_exposed_safe_square_moves(self):
+        cases = (
+            ("exposed single", 0, [(0, 0, 14), (2, 0, 40)], 2, (0,), True),
+            ("safe departure", 0, [(0, 0, 14)], 2, (0,), False),
+            ("exposed pair once", 0, [(0, 0, 14), (0, 1, 14), (2, 0, 40), (2, 1, 40)], 4, (0, 1), True),
+            ("different color mapping", 1, [(1, 0, 1), (0, 0, 14)], 2, (0,), True),
+            ("already unsafe origin", 0, [(0, 0, 15), (2, 0, 40)], 2, (0,), False),
+            ("enter home", 0, [(0, 0, 48), (1, 0, 35)], 4, (0,), False),
+            ("yard release", 0, [], 6, (0,), False),
+            ("private lane", 0, [(0, 0, 53)], 2, (0,), False),
+        )
+        for label, owner, placements, roll, selected, flagged in cases:
+            with self.subTest(case=label):
+                state = initial_state(4)
+                state.current_player_index = owner
+                state.dice_roll = roll
+                for player_id, piece_id, position in placements:
+                    state.players[player_id].pieces[piece_id].position = position
+                move = Move(owner, selected)
+                self.assertIn(move, legal_moves(state, roll))
+                moves = [move]
+                before, original_moves = deepcopy(state), deepcopy(moves)
+                agent = PersonalAgent()
+                self.assertEqual(agent.exposed_safe_square_moves(state, moves), [move] if flagged else [])
+                self.assertEqual(agent.exposed_safe_square_moves(state, []), [])
+                self.assertEqual(state, before)
+                self.assertEqual(moves, original_moves)
+
     def test_capture_or_home_entry(self):
         cases = (
             ("low progress capture beats safe entry", [(0, 0, 50), (0, 1, 13), (1, 0, 3)], [(1,)]),

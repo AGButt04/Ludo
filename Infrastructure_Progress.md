@@ -170,6 +170,14 @@ Finish the planned manual review and address demonstrated bugs. Next development
 
 **Status:** Complete for this immediate-move comparison. Threatened home-entry choices take priority; otherwise use ranked safe captures, then home entry. Any safe capture qualifies regardless of opponent progress (November 23 decision). Fixed the saved `move`/`moves` typo. Rescue priority, capture ranking, low-progress captures, unsafe capture fallback, missing options, and unchanged inputs verified. All 93 tests pass. Final rule integration and full-turn planning remain pending.
 
+## Task 48 — Personal agent: flag exposed safe-square departures
+
+**Status:** Complete. `exposed_safe_square_moves` flags legal moves whose selected pieces start on a shared safe square and become threatened afterward. Single/pair exposure, safe departure, color mapping, unsafe origins, home entry, yard/private-lane moves, empty choices, and unchanged inputs verified. All 94 tests pass. Choosing useful safe alternatives and known-roll planning remain pending.
+
+## Task 49 — Personal agent: share moved-piece safety checks
+
+**Status:** Complete. `safe_moves` checks any supplied legal choice; `safe_capture_moves` filters captures then delegates to it. Existing capture tests and new ordinary-move, home-lane, deployment, empty-input, and state-preservation checks pass. All 95 tests pass. Safety means selected pieces are unthreatened after this move under the single-roll model; other pieces and full-turn planning are separate.
+
 ## Workflow
 
 Explain → student implements → review/fix → test. Keep chunks understandable, preserve the student's code ownership, and avoid repeating demo edits or adding speculative infrastructure. The user authorized this cleanup; useful tests and existing results are retained.

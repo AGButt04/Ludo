@@ -21,7 +21,7 @@ def display_turn(state: GameState, moves: list[Move]) -> None:
     print("\n" + "─" * 52)
     print(f"{'Pieces':<16}" + "".join(f'{i:<9}' for i in range(4)))
    
-   for player in state.players:
+    for player in state.players:
         name = player.color.name + (" (you)" if player.player_id == 0 else "")
         positions = "".join(f'{position_label(p.position):<9}' for p in player.pieces)
         print(f"{name:<16}{positions}")
@@ -55,7 +55,7 @@ def display_changes(state: GameState, before: dict, name: str, roll: int) -> Non
             else:
                 changes.append(f"piece {piece.piece_id}: {position_label(old)} → {position_label(piece.position)}")
     
-     print(f"{name} rolled {roll}: " + "; ".join(changes))
+    print(f"{name} rolled {roll}: " + "; ".join(changes))
 
 def choose_human_move(moves: list[Move]) -> Move | None:
     while True:

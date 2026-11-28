@@ -7,7 +7,7 @@ from Game.rules import to_absolute, is_safe_square, legal_moves
 
 
 class PersonalAgent:
-    # Rule-1:
+    # Rule 1: Take an immediate winning move whenever possible.
     def simulate_move(self, state: GameState, move: Move) -> GameState:
         state_copy = deepcopy(state)
         play_turn(state_copy, move)
@@ -75,7 +75,7 @@ class PersonalAgent:
         
         return preventing
     
-    # Rule-2:
+    # Rule 2: Protect the most advanced threatened piece that can be saved.
     def capture_threats(self, state, player_id, piece_id) -> list[tuple[int, int]]:
         player, pieces = get_move_pieces(
             state, Move(player_id, (piece_id, ))
@@ -160,7 +160,8 @@ class PersonalAgent:
 
         return []
     
-    # Rule-3:
+    # Rule 3: 
+    # Prefer deployment unless a threatened piece above halfway can be saved.
     def deployment_moves(self, state, moves):
         deploying = []
 
@@ -189,7 +190,9 @@ class PersonalAgent:
         # Deployment unavailable
         return self.protective_moves(state, moves)
 
-    # Rule-4:
+    # Rule 4: 
+    # Prefer safe pair captures, then the most advanced opponent within 
+    # the capture category.
     def captured_pieces(self, state, move):
         after = self.simulate_move(state, move)
         captured = []
@@ -220,23 +223,8 @@ class PersonalAgent:
         return capturing
     
     def safe_capture_moves(self, state, moves):
-        safe_moves = []
-
-        for move in self.capture_moves(state, moves):
-            after = self.simulate_move(state, move)
-            is_safe = True
-
-            for piece_id in move.piece_ids:
-                threats = self.capture_threats(after, move.player_id, piece_id)
-
-                if threats:
-                    is_safe = False
-                    break
-
-            if is_safe:
-                safe_moves.append(move)
-        
-        return safe_moves
+        captures = self.capture_moves(state, moves)
+        return self.safe_moves(state, captures)
     
     def preferred_capture_moves(self, state, moves):
         safe_moves = self.safe_capture_moves(state, moves)
@@ -267,7 +255,8 @@ class PersonalAgent:
 
         return best_moves
 
-    # Rule-5:
+    # Rule 5:
+    # Save threatened home entrants; otherwise prefer safe captures, then home entry.
     def home_entry_moves(self, state, moves):
         entering = []
 
@@ -316,3 +305,49 @@ class PersonalAgent:
             return captures        
 
         return home_moves
+    
+        
+    # Rule 6: Avoid leaving a safe square exposed when a useful safe alternative exists.
+    def exposed_safe_square_moves(self, state, moves):
+        exposed = []
+
+        for move in moves:
+            player, pieces = get_move_pieces(state, move)
+            after = self.simulate_move(state, move)
+
+            # Check selected pieces that started on a shared safe square.
+            for piece in pieces:
+                if not TRACK_START <= piece.position <= TRACK_END:
+                    continue
+                
+                pos = to_absolute(player.color, piece.position)
+                if is_safe_square(pos):
+                    threats = self.capture_threats(after, piece.player_id, piece.piece_id)
+
+                    # If one is threatened afterward, append move once and break.
+                    if threats:
+                        exposed.append(move)
+                        break
+
+        return exposed
+
+    def safe_moves(self, state, moves):
+        safe = []
+
+        for move in moves:
+            after = self.simulate_move(state, move)
+            is_safe = True
+
+            # Check each selected piece for threats in 'after'.
+            # If any is threatened, set is_safe to False and break.
+            for piece_id in move.piece_ids:
+                threats = self.capture_threats(after, move.player_id, piece_id)
+
+                if threats:
+                    is_safe = False
+                    break
+
+            if is_safe:
+                safe.append(move)
+
+        return safe
