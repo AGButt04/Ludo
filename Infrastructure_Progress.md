@@ -182,6 +182,14 @@ Finish the planned manual review and address demonstrated bugs. Next development
 
 **Status:** Complete; public-input validation regression corrected. `occupancy(state)` is computed once in `legal_moves` and passed through path/landing helpers. Claude reported random games 90→46 ms, all sampled agent helpers 57→27 ms, 345,018 old/new legal-choice comparisons, and the 64-game/18,130-choice audit passing. Those measurements were not rerun by Codex. Codex found that replacing `pieces_at` removed square validation from `count_pieces_at`/`has_blockade`; restored `validate_square(square)` and added a regression test for invalid ranges/types with and without supplied occupancy. All 96 tests pass after the fix. Rebuild occupancy after state changes; it is not a persistent cache.
 
+## Task 51 — Personal agent: prefer safe alternatives to exposed departures
+
+**Status:** Complete for Rule 6's immediate-move preference. `safe_square_departure` detects exposed safe-square departures, excludes them from alternatives, and reuses `safe_moves` to return alternatives whose moved pieces remain unthreatened. Existing tests cover safe alternatives, only exposed choices, unexposed departures, unsafe origins, pair/split exposure, threatened alternatives, empty input, and unchanged inputs. All 97 tests pass (November 29 review). `[]` means this preference offers no candidates, not permission to pass: future `choose_move` must retain the original legal choices for fallback. Full known-roll planning remains Rule 9; this helper does not assess broader strategic usefulness or the safety of unmoved pieces. No agent code changed during this review.
+
+## Task 52 — Name the agent's halfway threshold
+
+**Status:** Complete. Claude replaced the Rule 3 literal with module-level `HALFWAY = 27` in `Agents/AGB.py`; `deployment_or_protection` passes it to `protective_moves`. Codex verified the value, usage, and both existing threshold/deployment test methods. Behavior is unchanged: 27 is the first relative position above halfway. Board start/safe-square values of 27 remain separate gameplay constants.
+
 ## Workflow
 
 Explain → student implements → review/fix → test. Keep chunks understandable, preserve the student's code ownership, and avoid repeating demo edits or adding speculative infrastructure. The user authorized this cleanup; useful tests and existing results are retained.

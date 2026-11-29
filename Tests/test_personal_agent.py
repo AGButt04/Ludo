@@ -437,3 +437,28 @@ class PersonalAgentChecks(unittest.TestCase):
                 self.assertEqual([move.piece_ids for move in winning], expected)
                 self.assertEqual(state, before)
                 self.assertEqual(moves, original_moves)
+
+    def test_safe_square_departure(self):
+        # Red starts on safe square 14; Yellow relative 40 shares it and can follow.
+        cases = (
+            ("exposed departure, safe alternative", [(0, 0, 14), (0, 1, 53), (2, 0, 40)], 2, [(1,)]),
+            ("only exposed departure", [(0, 0, 14), (2, 0, 40)], 2, []),
+            ("departure not exposed", [(0, 0, 14)], 2, []),
+            ("unsafe origin", [(0, 0, 15), (2, 0, 40)], 2, []),
+            ("pair and splits exposed", [(0, 0, 14), (0, 1, 14), (0, 2, 53), (2, 0, 40), (2, 1, 40)], 4, [(2,)]),
+            ("alternative also threatened", [(0, 0, 14), (0, 1, 30), (2, 0, 40), (1, 0, 15)], 2, []),
+        )
+        for name, placements, roll, expected in cases:
+            with self.subTest(case=name):
+                state = initial_state(4)
+                state.dice_roll = roll
+                for player_id, piece_id, position in placements:
+                    state.players[player_id].pieces[piece_id].position = position
+                moves = legal_moves(state, roll)
+                before, original_moves = deepcopy(state), deepcopy(moves)
+                chosen = PersonalAgent().safe_square_departure(state, moves)
+                self.assertEqual([move.piece_ids for move in chosen], expected)
+                self.assertEqual(state, before)
+                self.assertEqual(moves, original_moves)
+
+        self.assertEqual(PersonalAgent().safe_square_departure(initial_state(4), []), [])
