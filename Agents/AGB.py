@@ -25,9 +25,9 @@ class PersonalAgent:
 
             if has_won(state_copy, player_id):
                 win_moves.append(move)
-        
+
         return win_moves
-    
+
     # Emergency priority: Prevent an immediate opponent win.
     def immediate_winning_threats(self, state, player_id=None):
         if player_id is None:
@@ -42,24 +42,25 @@ class PersonalAgent:
             return has_won(result_state, opponent.player_id)
 
         return self.opponent_outcomes(state, player_id, opponent_won)
-    
+
     def win_preventing_moves(self, state, moves):
         player_id = state.current_player().player_id
         preventing = []
 
         if not self.immediate_winning_threats(state, player_id):
             return preventing
-        
+
         for move in moves:
             result_state = self.simulate_move(state, move)
             threats = self.immediate_winning_threats(result_state, player_id)
 
             if not threats:
                 preventing.append(move)
-        
+
         return preventing
-    
-    # Shared helper
+
+    # Shared threat helper (Rules 2, 4, 5, 6): which (opponent, roll) pairs could
+    # capture this piece with one roll? Empty when it is off the track or safe.
     def capture_threats(self, state, player_id, piece_id) -> list[tuple[int, int]]:
         player, pieces = get_move_pieces(
             state, Move(player_id, (piece_id, ))
@@ -73,7 +74,7 @@ class PersonalAgent:
 
         if not TRACK_START <= target.position <= TRACK_END:
             return []
-        
+
         square = to_absolute(player.color, target.position)
 
         if is_safe_square(square):
@@ -119,13 +120,13 @@ class PersonalAgent:
         threatened = []
 
         for piece in player.pieces:
-            threats =  self.capture_threats(
+            threats = self.capture_threats(
                 state, player.player_id, piece.piece_id
             )
 
             if threats:
                 threatened.append(piece)
-        
+
         threatened.sort(key=lambda piece: piece.position, reverse=True)
         return threatened
 
@@ -138,23 +139,19 @@ class PersonalAgent:
             saving_moves = []
 
             for move in moves:
-                # Simulate this move.
-                sim_state = self.simulate_move(state, move)
+                after = self.simulate_move(state, move)
+                threats = self.capture_threats(after, piece.player_id, piece.piece_id)
 
-                # Check this piece's threats in the resulting state.
-                threats = self.capture_threats(sim_state, piece.player_id, piece.piece_id)
-
-                # If none remain, append move to saving_moves.
                 if not threats:
                     saving_moves.append(move)
 
+            # Stop at the most advanced piece that can be saved; try lower ones otherwise.
             if saving_moves:
                 return saving_moves
 
         return []
-    
-    # Rule 3: 
-    # Prefer deployment unless a threatened piece above halfway can be saved.
+
+    # Rule 3: Prefer deployment unless a threatened piece above halfway can be saved.
     def deployment_moves(self, state, moves):
         deploying = []
 
@@ -164,28 +161,25 @@ class PersonalAgent:
             # Legal deployment moves select one piece in the yard.
             if len(pieces) == 1 and pieces[0].position == YARD:
                 deploying.append(move)
-        
+
         return deploying
-    
+
     def deployment_or_protection(self, state, moves):
-        dep_moves = self.deployment_moves(state, moves)
+        deploying = self.deployment_moves(state, moves)
 
-        if dep_moves:
-            protect_moves = self.protective_moves(state, moves, HALFWAY)
-            
-            if protect_moves:
-                # Deployment available and advanced piece savable
-                return protect_moves
-            
-            # Deployment available and advanced piece not savable
-            return dep_moves
+        if deploying:
+            protecting = self.protective_moves(state, moves, HALFWAY)
 
-        # Deployment unavailable
+            # An advanced piece that can be saved beats deployment.
+            if protecting:
+                return protecting
+
+            return deploying
+
+        # Without deployment, protect any savable piece.
         return self.protective_moves(state, moves)
 
-    # Rule 4: 
-    # Prefer safe pair captures, then the most advanced opponent within 
-    # the capture category.
+    # Rule 4: Prefer safe pair captures, then the most advanced captured opponent.
     def captured_pieces(self, state, move):
         after = self.simulate_move(state, move)
         captured = []
@@ -193,7 +187,7 @@ class PersonalAgent:
         for player in state.players:
             if player.player_id == move.player_id:
                 continue
-            
+
             for piece in player.pieces:
                 _, pieces_after = get_move_pieces(
                     after, Move(player.player_id, (piece.piece_id, ))
@@ -201,80 +195,77 @@ class PersonalAgent:
 
                 if piece.position != YARD and pieces_after[0].position == YARD:
                     captured.append(piece)
-            
+
         return captured
-    
+
     # Simulate each move once; keep (move, captured pieces) for moves that capture.
     # A list of pairs, because a Move cannot be a dictionary key.
     def capture_results(self, state, moves):
         results = []
 
         for move in moves:
-            cap_pieces = self.captured_pieces(state, move)
+            captured = self.captured_pieces(state, move)
 
-            if cap_pieces:
-                results.append((move, cap_pieces))
+            if captured:
+                results.append((move, captured))
 
         return results
 
     def capture_moves(self, state, moves):
         return [move for move, _ in self.capture_results(state, moves)]
-    
+
     def safe_capture_moves(self, state, moves):
         captures = self.capture_moves(state, moves)
         return self.safe_moves(state, captures)
-    
+
     def preferred_capture_moves(self, state, moves):
         # Simulate each capture once, then keep only the safe ones with their pieces.
         captures = self.capture_results(state, moves)
         safe = self.safe_moves(state, [move for move, _ in captures])
-        safe_captures = [(move, cap) for move, cap in captures if move in safe]
+        safe_captures = [(move, captured) for move, captured in captures if move in safe]
 
         pair_captures = []
 
-        for move, captured_pieces in safe_captures:
-            if len(captured_pieces) == 2:
-                pair_captures.append((move, captured_pieces))
+        for move, captured in safe_captures:
+            if len(captured) == 2:
+                pair_captures.append((move, captured))
 
         candidates = pair_captures if pair_captures else safe_captures
         best_moves = []
         best_progress = -1
 
-        for move, captured_pieces in candidates:
-            # Read the captured pieces' original position.
-            progress = captured_pieces[0].position
+        # Keep every move tied for the most advanced captured opponent.
+        for move, captured in candidates:
+            progress = captured[0].position
 
-            # If progress exceeds best_progress, replace best_moves with [move].
             if progress > best_progress:
                 best_progress = progress
-                best_moves = [move]     
-            # If progress equals best_progress, append move.
+                best_moves = [move]
             elif progress == best_progress:
                 best_moves.append(move)
 
         return best_moves
 
-    # Rule 5:
-    # Save threatened home entrants; otherwise prefer safe captures, 
+    # Rule 5: Save threatened home entrants; otherwise prefer safe captures,
     # then home entry.
     def home_entry_moves(self, state, moves):
         entering = []
 
         for move in moves:
             after = self.simulate_move(state, move)
-            _, before_pieces = get_move_pieces(state, move)
-            _, after_pieces = get_move_pieces(after, move)
+            _, pieces_before = get_move_pieces(state, move)
+            _, pieces_after = get_move_pieces(after, move)
 
-            for b_p, a_p in zip(before_pieces, after_pieces):
-                if  (
-                    TRACK_START <= b_p.position <= TRACK_END 
-                    and HOME_START <= a_p.position <= FINISHED
+            for before, after_piece in zip(pieces_before, pieces_after):
+                if (
+                    TRACK_START <= before.position <= TRACK_END
+                    and HOME_START <= after_piece.position <= FINISHED
                 ):
                     entering.append(move)
                     break
-        
+
         return entering
-    
+
     def capture_or_home_entry(self, state, moves):
         home_moves = self.home_entry_moves(state, moves)
         threatened_entry_moves = []
@@ -282,22 +273,20 @@ class PersonalAgent:
         for move in home_moves:
             _, pieces = get_move_pieces(state, move)
 
-            # Check whether any selected piece is currently threatened.
             for piece in pieces:
                 threats = self.capture_threats(state, move.player_id, piece.piece_id)
-                
-                # If yes, append this move once, then break the piece loop.
+
                 if threats:
                     threatened_entry_moves.append(move)
                     break
 
-
+        # Rescuing a threatened piece into the home lane comes first.
         if threatened_entry_moves:
             return threatened_entry_moves
-            
-        captures = self.preferred_capture_moves(state, moves)     
+
+        captures = self.preferred_capture_moves(state, moves)
         return captures or home_moves
-    
+
     # Rule 6: Avoid leaving a safe square exposed when a useful safe alternative exists.
     def exposed_safe_square_moves(self, state, moves):
         exposed = []
@@ -306,22 +295,22 @@ class PersonalAgent:
             player, pieces = get_move_pieces(state, move)
             after = self.simulate_move(state, move)
 
-            # Check selected pieces that started on a shared safe square.
+            # Only pieces that started on a shared safe square can be "exposed".
             for piece in pieces:
                 if not TRACK_START <= piece.position <= TRACK_END:
                     continue
-                
-                pos = to_absolute(player.color, piece.position)
-                if is_safe_square(pos):
+
+                square = to_absolute(player.color, piece.position)
+                if is_safe_square(square):
                     threats = self.capture_threats(after, piece.player_id, piece.piece_id)
 
-                    # If one is threatened afterward, append move once and break.
                     if threats:
                         exposed.append(move)
                         break
 
         return exposed
 
+    # Moves whose moved pieces are unthreatened afterward (other pieces not checked).
     def safe_moves(self, state, moves):
         safe = []
 
@@ -329,11 +318,9 @@ class PersonalAgent:
             after = self.simulate_move(state, move)
             is_safe = True
 
-            # Check each selected piece for threats in 'after'.
             for piece_id in move.piece_ids:
                 threats = self.capture_threats(after, move.player_id, piece_id)
 
-                # If any is threatened, set is_safe to False and break.
                 if threats:
                     is_safe = False
                     break
@@ -342,18 +329,18 @@ class PersonalAgent:
                 safe.append(move)
 
         return safe
-    
+
     def safe_square_departure(self, state, moves):
         exposed_moves = self.exposed_safe_square_moves(state, moves)
 
         if not exposed_moves:
             return []
-        
+
         alternatives = [move for move in moves if move not in exposed_moves]
         safe_alternatives = self.safe_moves(state, alternatives)
 
         return safe_alternatives
-    
+
     # Rule 7: Keep useful blockades; form pairs that hold opponents back.
     # Shared Rule 7 check: is another friendly piece at this unsafe shared-track position?
     def friend_on_unsafe_square(self, player, piece_id, position):
@@ -407,50 +394,50 @@ class PersonalAgent:
 
         return forming_moves
 
+    # True if a lone opponent piece could reach this square with one roll of 1–6.
     def holds_back_opponent(self, state, player_id, square):
-        players = state.players
-
-        for opponent in players:
+        for opponent in state.players:
             if opponent.player_id == player_id:
                 continue
-            
-            opp_pieces = opponent.pieces
-            for piece in opp_pieces:
+
+            for piece in opponent.pieces:
                 if not TRACK_START <= piece.position <= TRACK_END:
                     continue
 
                 # Only lone opponent pieces count; intact pairs can pass blockades.
                 if any(other.piece_id != piece.piece_id and other.position == piece.position
-                       for other in opp_pieces):
+                       for other in opponent.pieces):
                     continue
-                
+
                 for roll in range(1, 7):
-                    des = piece.position + roll
-                    
-                    if des <= FINISHED:
-                        if to_absolute(opponent.color, des) == square:
+                    destination = piece.position + roll
+
+                    # Past the shared track, to_absolute returns None, so home-lane routes never match.
+                    if destination <= FINISHED:
+                        if to_absolute(opponent.color, destination) == square:
                             return True
-        
+
         return False
-    
+
+    # Useful pair-forming moves first; otherwise avoid splitting; otherwise no preference.
     def blockade_preference(self, state, moves):
         splitting = self.pair_splitting_moves(state, moves)
         keeping = [move for move in moves if move not in splitting]
         forming = self.pair_forming_moves(state, keeping)
-        remains = []
+        useful_forming = []
         player = state.current_player()
 
-        for form in forming:
-            des = move_destination(state, form, state.dice_roll)
-            square = to_absolute(player.color, des)
+        for move in forming:
+            destination = move_destination(state, move, state.dice_roll)
+            square = to_absolute(player.color, destination)
 
             if self.holds_back_opponent(state, player.player_id, square):
-                remains.append(form)
-        
-        if remains:
-            return remains
+                useful_forming.append(move)
+
+        if useful_forming:
+            return useful_forming
 
         if splitting and keeping:
             return keeping
-        
+
         return []
