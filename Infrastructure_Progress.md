@@ -190,6 +190,10 @@ Finish the planned manual review and address demonstrated bugs. Next development
 
 **Status:** Complete. Claude replaced the Rule 3 literal with module-level `HALFWAY = 27` in `Agents/AGB.py`; `deployment_or_protection` passes it to `protective_moves`. Codex verified the value, usage, and both existing threshold/deployment test methods. Behavior is unchanged: 27 is the first relative position above halfway. Board start/safe-square values of 27 remain separate gameplay constants.
 
+## Tasks 53–55 — Personal agent: unsafe-square blockade preferences
+
+**Status:** Complete for Rule 7's immediate-move helpers (November 30 review). `friend_on_unsafe_square`, `pair_splitting_moves`, and `pair_forming_moves` detect unsafe shared-square pairs. `holds_back_opponent` checks opponent singles 1–6 route steps behind; `blockade_preference` favors useful non-splitting formations, then keeping existing unsafe pairs. Fixed a review finding: opponent pairs were incorrectly counted as singles; added regression cases reproducing the error before fixing it. All 101 tests pass, including formation/splitting, safe/private exclusions, route/home boundaries, forced splitting, and unchanged inputs. Rule 7 decisions recorded in `Personal_Agent_Design.md`. Empty output means no preference, not pass. Whole-turn planning, higher-priority interactions, and `choose_move` remain pending.
+
 ## Workflow
 
 Explain → student implements → review/fix → test. Keep chunks understandable, preserve the student's code ownership, and avoid repeating demo edits or adding speculative infrastructure. The user authorized this cleanup; useful tests and existing results are retained.

@@ -462,3 +462,104 @@ class PersonalAgentChecks(unittest.TestCase):
                 self.assertEqual(moves, original_moves)
 
         self.assertEqual(PersonalAgent().safe_square_departure(initial_state(4), []), [])
+
+    def test_pair_splitting_moves(self):
+        # Only single moves that leave a friendly piece alone on an unsafe square split a pair.
+        cases = (
+            ("pair on unsafe square, lone piece", 0, [(0, 0, 3), (0, 1, 3), (0, 2, 20)], 2, [(0,), (1,)]),
+            ("two pairs", 0, [(0, 0, 3), (0, 1, 3), (0, 2, 20), (0, 3, 20)], 2, [(0,), (1,), (2,), (3,)]),
+            ("pair on safe square", 0, [(0, 0, 9), (0, 1, 9)], 2, []),
+            ("pair in private lane", 0, [(0, 0, 53), (0, 1, 53)], 2, []),
+            ("lone pieces only", 0, [(0, 0, 3), (0, 1, 20)], 2, []),
+            ("yard pieces share position 0", 0, [], 6, []),
+            ("green pair maps to unsafe square 16", 1, [(1, 0, 3), (1, 1, 3)], 2, [(0,), (1,)]),
+        )
+        for name, current, placements, roll, expected in cases:
+            with self.subTest(case=name):
+                state = initial_state(4)
+                state.current_player_index = current
+                state.dice_roll = roll
+                for player_id, piece_id, position in placements:
+                    state.players[player_id].pieces[piece_id].position = position
+                moves = legal_moves(state, roll)
+                before, original_moves = deepcopy(state), deepcopy(moves)
+                splitting = PersonalAgent().pair_splitting_moves(state, moves)
+                self.assertEqual([move.piece_ids for move in splitting], expected)
+                self.assertEqual(state, before)
+                self.assertEqual(moves, original_moves)
+
+        self.assertEqual(PersonalAgent().pair_splitting_moves(initial_state(4), []), [])
+
+    def test_pair_forming_moves(self):
+        # Only single moves landing on a friendly single on an unsafe shared square form a pair.
+        cases = (
+            ("join friend on unsafe square", 0, [(0, 0, 5), (0, 1, 8)], 3, [(0,)]),
+            ("join friend on safe square", 0, [(0, 0, 5), (0, 1, 9)], 4, []),
+            ("land on empty square", 0, [(0, 0, 5), (0, 1, 20)], 3, []),
+            ("split one pair to form another", 0, [(0, 0, 4), (0, 1, 4), (0, 2, 6)], 2, [(0,), (1,)]),
+            ("join friend in private lane", 0, [(0, 0, 50), (0, 1, 53)], 3, []),
+            ("release beside friend on start square", 0, [(0, 1, 1)], 6, []),
+            ("green maps to unsafe squares", 1, [(1, 0, 5), (1, 1, 8)], 3, [(0,)]),
+        )
+        for name, current, placements, roll, expected in cases:
+            with self.subTest(case=name):
+                state = initial_state(4)
+                state.current_player_index = current
+                state.dice_roll = roll
+                for player_id, piece_id, position in placements:
+                    state.players[player_id].pieces[piece_id].position = position
+                moves = legal_moves(state, roll)
+                before, original_moves = deepcopy(state), deepcopy(moves)
+                forming = PersonalAgent().pair_forming_moves(state, moves)
+                self.assertEqual([move.piece_ids for move in forming], expected)
+                self.assertEqual(state, before)
+                self.assertEqual(moves, original_moves)
+
+        self.assertEqual(PersonalAgent().pair_forming_moves(initial_state(4), []), [])
+
+    def test_holds_back_opponent(self):
+        # Does an opponent single have this square within its next 1–6 shared-track steps?
+        cases = (
+            ("yellow 3 behind", [(2, 0, 31)], 8, True),       # Yellow 31 is square 5.
+            ("yellow exactly 6 behind", [(2, 0, 28)], 8, True),  # Square 2; a 6 reaches 8.
+            ("yellow 7 behind", [(2, 0, 27)], 8, False),      # Square 1; at most square 7.
+            ("opponent ahead", [(2, 0, 35)], 8, False),
+            ("green turns into its home lane", [(1, 0, 49)], 13, False),  # Square 10; route ends at 12.
+            ("own piece ignored", [(0, 0, 5)], 8, False),
+            ("opponent in yard", [], 8, False),
+            ("opponent pair is not a single", [(2, 0, 31), (2, 1, 31)], 8, False),
+            ("single behind despite another pair", [(2, 0, 31), (2, 1, 31), (1, 0, 44)], 8, True),
+        )
+        for name, placements, square, expected in cases:
+            with self.subTest(case=name):
+                state = initial_state(4)
+                for player_id, piece_id, position in placements:
+                    state.players[player_id].pieces[piece_id].position = position
+                before = deepcopy(state)
+                self.assertEqual(PersonalAgent().holds_back_opponent(state, 0, square), expected)
+                self.assertEqual(state, before)
+
+    def test_blockade_preference(self):
+        # Useful forming first; otherwise keep existing unsafe pairs; otherwise no preference.
+        cases = (
+            ("form pair holding yellow back", [(0, 0, 5), (0, 1, 8), (2, 0, 28)], 3, [(0,)]),
+            ("form pair nobody behind", [(0, 0, 5), (0, 1, 8)], 3, []),
+            ("opponent pair does not justify forming", [(0, 0, 5), (0, 1, 8), (2, 0, 28), (2, 1, 28)], 3, []),
+            ("keep existing pair", [(0, 0, 3), (0, 1, 3), (0, 2, 20)], 2, [(2,), (0, 1)]),
+            ("every move splits", [(0, 0, 3), (0, 1, 3)], 3, []),
+            ("forming by splitting is not preferred", [(0, 0, 4), (0, 1, 4), (0, 2, 6), (2, 0, 29)], 2, [(2,), (0, 1)]),
+        )
+        for name, placements, roll, expected in cases:
+            with self.subTest(case=name):
+                state = initial_state(4)
+                state.dice_roll = roll
+                for player_id, piece_id, position in placements:
+                    state.players[player_id].pieces[piece_id].position = position
+                moves = legal_moves(state, roll)
+                before, original_moves = deepcopy(state), deepcopy(moves)
+                preferred = PersonalAgent().blockade_preference(state, moves)
+                self.assertEqual([move.piece_ids for move in preferred], expected)
+                self.assertEqual(state, before)
+                self.assertEqual(moves, original_moves)
+
+        self.assertEqual(PersonalAgent().blockade_preference(initial_state(4), []), [])

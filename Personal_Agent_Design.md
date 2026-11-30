@@ -71,11 +71,17 @@ How to choose between partial interventions against multiple threats remains ope
    permits useful progress without immediate exposure. A large roll alone does
    not guarantee safety.
 
-7. **Use blockades while useful.** Form pairs to protect pieces or hold opponents
-   back. Preserve useful blockades while advancing other pieces, including those
-   in the private lane. Move a threatened pair intact when that saves both.
-   Split if necessary to avoid risking both pieces together, or if no alternative
-   legal move exists. A pair can be rebuilt later.
+7. **Preserve unsafe-square blockades and form obstructing pairs.** Agreed November
+   29–30: within this rule, preserve existing pairs on unsafe shared squares;
+   split only when every legal choice splits such a pair. Safe-square/private-lane
+   pairs are outside this preservation preference. Among non-splitting choices,
+   prefer forming an unsafe-square pair when an opponent single is 1–6 shared-route
+   steps behind its destination. Exclude opponent pairs and routes that enter home
+   before reaching the square. This is a proximity heuristic, not a prediction
+   of the opponent's chosen move or a full path-obstruction analysis. Otherwise
+   prefer non-splitting choices when splitting alternatives exist; return no
+   preference if neither condition applies. Higher-priority integration remains
+   pending. This supersedes the earlier discretionary unsafe-pair splitting text.
 
 8. **Ordinary advancement.** With equally safe options and no higher benefit,
    advance trailing shared-track pieces toward the leaders. If the only choices
@@ -100,7 +106,8 @@ Do not silently invent priorities or weights for these cases:
 - Urgency beyond the agreed single-roll winning-threat model, and partial
   intervention when multiple immediate winning threats cannot all be removed.
 - Partial safety improvement: fewer threats, but not complete safety.
-- How to measure a blockade's usefulness; when to split one no longer useful.
+- How blockade preservation interacts with higher-priority emergency/protection
+  choices and full known-turn planning; immediate Rule 7 behavior is defined above.
 - Any remaining conflicts between rules. No general random-action percentage agreed.
 
 ## Optional later feature

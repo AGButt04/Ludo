@@ -1,7 +1,7 @@
 from copy import deepcopy
 from Game.models import GameState, Move
 from Game.engine import play_turn
-from Game.rules import has_won, get_move_pieces, to_absolute, is_safe_square, legal_moves
+from Game.rules import has_won, get_move_pieces, to_absolute, is_safe_square, legal_moves, move_destination
 from Game.constants import TRACK_START, TRACK_END, YARD, HOME_START, FINISHED
 
 # Rule 3: first relative position above halfway, since (27 - 1) / 51 > 50%.
@@ -353,3 +353,104 @@ class PersonalAgent:
         safe_alternatives = self.safe_moves(state, alternatives)
 
         return safe_alternatives
+    
+    # Rule 7: Keep useful blockades; form pairs that hold opponents back.
+    # Shared Rule 7 check: is another friendly piece at this unsafe shared-track position?
+    def friend_on_unsafe_square(self, player, piece_id, position):
+        if not TRACK_START <= position <= TRACK_END:
+            return False
+
+        square = to_absolute(player.color, position)
+        if is_safe_square(square):
+            return False
+
+        for other in player.pieces:
+            if other.piece_id != piece_id and other.position == position:
+                return True
+
+        return False
+
+    # Single moves that leave a friendly piece alone on an unsafe square.
+    def pair_splitting_moves(self, state, moves):
+        splitting_moves = []
+
+        for move in moves:
+            player, pieces = get_move_pieces(state, move)
+
+            if len(pieces) != 1:
+                continue
+
+            piece = pieces[0]
+
+            # Check the square the piece is leaving.
+            if self.friend_on_unsafe_square(player, piece.piece_id, piece.position):
+                splitting_moves.append(move)
+
+        return splitting_moves
+
+    # Single moves that land on a friendly piece on an unsafe square.
+    def pair_forming_moves(self, state, moves):
+        forming_moves = []
+
+        for move in moves:
+            player, pieces = get_move_pieces(state, move)
+
+            if len(pieces) != 1:
+                continue
+
+            piece = pieces[0]
+            destination = move_destination(state, move, state.dice_roll)
+
+            # Check the square the piece is landing on.
+            if self.friend_on_unsafe_square(player, piece.piece_id, destination):
+                forming_moves.append(move)
+
+        return forming_moves
+
+    def holds_back_opponent(self, state, player_id, square):
+        players = state.players
+
+        for opponent in players:
+            if opponent.player_id == player_id:
+                continue
+            
+            opp_pieces = opponent.pieces
+            for piece in opp_pieces:
+                if not TRACK_START <= piece.position <= TRACK_END:
+                    continue
+
+                # Only lone opponent pieces count; intact pairs can pass blockades.
+                if any(other.piece_id != piece.piece_id and other.position == piece.position
+                       for other in opp_pieces):
+                    continue
+                
+                for roll in range(1, 7):
+                    des = piece.position + roll
+                    
+                    if des <= FINISHED:
+                        if to_absolute(opponent.color, des) == square:
+                            return True
+        
+        return False
+    
+    def blockade_preference(self, state, moves):
+        splitting = self.pair_splitting_moves(state, moves)
+        keeping = [move for move in moves if move not in splitting]
+        forming = self.pair_forming_moves(state, keeping)
+        remains = []
+        player = state.current_player()
+
+        for form in forming:
+            des = move_destination(state, form, state.dice_roll)
+            square = to_absolute(player.color, des)
+
+            if self.holds_back_opponent(state, player.player_id, square):
+                remains.append(form)
+        
+        if remains:
+            return remains
+
+        if splitting and keeping:
+            return keeping
+        
+        return []
