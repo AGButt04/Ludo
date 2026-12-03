@@ -194,6 +194,10 @@ Finish the planned manual review and address demonstrated bugs. Next development
 
 **Status:** Complete for Rule 7's immediate-move helpers (November 30 review). `friend_on_unsafe_square`, `pair_splitting_moves`, and `pair_forming_moves` detect unsafe shared-square pairs. `holds_back_opponent` checks opponent singles 1–6 route steps behind; `blockade_preference` favors useful non-splitting formations, then keeping existing unsafe pairs. Fixed a review finding: opponent pairs were incorrectly counted as singles; added regression cases reproducing the error before fixing it. All 101 tests pass, including formation/splitting, safe/private exclusions, route/home boundaries, forced splitting, and unchanged inputs. Rule 7 decisions recorded in `Personal_Agent_Design.md`. Empty output means no preference, not pass. Whole-turn planning, higher-priority interactions, and `choose_move` remain pending.
 
+## Task 56 — Personal agent: ordinary advancement preferences
+
+**Status:** Complete for Rule 8's immediate-move helpers (December 3 review). `trailing_piece_moves` returns safe moves of the least-progressed selected shared-track piece, preserving ties. `threatened_advancement` returns moves of the most-progressed piece only when every supplied choice moves a currently threatened piece that remains threatened. Reviewed tests cover ordering, safety, ties/singles/pairs, yard/private-lane exclusions, home entry, other colors, empty choices, and unchanged inputs. All 103 tests pass; no code changes needed. These are candidate preferences, not a complete policy: `choose_move` must enforce higher priorities and fallback. Threat comparison is binary (present/absent), not a ranking of partial risk reductions; that design question remains open. Full-turn planning remains Rule 9.
+
 ## Workflow
 
 Explain → student implements → review/fix → test. Keep chunks understandable, preserve the student's code ownership, and avoid repeating demo edits or adding speculative infrastructure. The user authorized this cleanup; useful tests and existing results are retained.

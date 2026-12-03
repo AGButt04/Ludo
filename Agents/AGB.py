@@ -441,3 +441,51 @@ class PersonalAgent:
             return keeping
 
         return []
+
+    # Rule-8: Advance safe trailing pieces toward the leaders.
+    def trailing_piece_moves(self, state, moves):
+        safe_moves = self.safe_moves(state, moves)
+        track_moves = []
+        lowest_moves = []
+        lowest_position = float("inf")
+
+        for move in safe_moves:
+            _, pieces = get_move_pieces(state, move)
+
+            if TRACK_START <= pieces[0].position <= TRACK_END:
+                lowest_position = min(lowest_position, pieces[0].position)
+                track_moves.append((move, pieces[0].position))
+        
+        if not track_moves:
+            return []
+
+        for move, position in track_moves:
+            if position == lowest_position:
+                lowest_moves.append(move)
+
+        return lowest_moves
+    
+    # If every move leaves a threatened piece threatened, advance the most progressed.
+    def threatened_advancement(self, state, moves):
+        if not moves:
+            return []
+
+        track_moves = []
+        highest_position = 0
+
+        for move in moves:
+            _, pieces = get_move_pieces(state, move)
+            current_position = pieces[0].position
+            threats_before = self.capture_threats(state, move.player_id, pieces[0].piece_id)
+            
+            after = self.simulate_move(state, move)            
+            threats_after = self.capture_threats(after, move.player_id, pieces[0].piece_id)
+
+            if not threats_before or not threats_after:
+                return []
+            
+            highest_position = max(highest_position, current_position)
+            track_moves.append((move, current_position))
+        
+        highest_moves = [move for move, position in track_moves if position == highest_position]
+        return highest_moves

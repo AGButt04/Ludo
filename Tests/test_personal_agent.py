@@ -563,3 +563,62 @@ class PersonalAgentChecks(unittest.TestCase):
                 self.assertEqual(moves, original_moves)
 
         self.assertEqual(PersonalAgent().blockade_preference(initial_state(4), []), [])
+
+    def test_trailing_piece_moves(self):
+        # Among safe moves starting on the shared track, keep those moving the furthest-behind piece.
+        cases = (
+            ("both safe", 0, [(0, 0, 5), (0, 1, 30)], 3, [(0,)]),
+            ("order does not matter", 0, [(0, 0, 30), (0, 1, 5)], 3, [(1,)]),
+            ("trailing move exposed", 0, [(0, 0, 5), (0, 1, 30), (2, 0, 28)], 3, [(1,)]),
+            ("no safe move", 0, [(0, 0, 5), (2, 0, 28)], 3, []),
+            ("tied pair keeps singles and pair", 0, [(0, 0, 5), (0, 1, 5)], 2, [(0,), (1,), (0, 1)]),
+            ("deployment ignored", 0, [(0, 0, 20)], 6, [(0,)]),
+            ("private lane ignored", 0, [(0, 0, 53), (0, 1, 20)], 2, [(1,)]),
+            ("only private lane", 0, [(0, 0, 53)], 2, []),
+            ("home entry starts on track", 0, [(0, 0, 50)], 3, [(0,)]),
+            ("another color", 2, [(2, 0, 5), (2, 1, 30)], 3, [(0,)]),
+        )
+        for name, current, placements, roll, expected in cases:
+            with self.subTest(case=name):
+                state = initial_state(4)
+                state.current_player_index = current
+                state.dice_roll = roll
+                for player_id, piece_id, position in placements:
+                    state.players[player_id].pieces[piece_id].position = position
+                moves = legal_moves(state, roll)
+                before, original_moves = deepcopy(state), deepcopy(moves)
+                trailing = PersonalAgent().trailing_piece_moves(state, moves)
+                self.assertEqual([move.piece_ids for move in trailing], expected)
+                self.assertEqual(state, before)
+                self.assertEqual(moves, original_moves)
+
+        self.assertEqual(PersonalAgent().trailing_piece_moves(initial_state(4), []), [])
+
+    def test_threatened_advancement(self):
+        # Applies only when every legal move takes a threatened piece to another threatened square.
+        cases = (
+            ("advance most progressed", 0, [(0, 0, 5), (0, 1, 30), (2, 0, 28), (1, 0, 15)], 3, [(1,)]),
+            ("order does not matter", 0, [(0, 0, 30), (0, 1, 5), (2, 0, 28), (1, 0, 15)], 3, [(0,)]),
+            ("only one threatened move", 0, [(0, 0, 5), (2, 0, 28)], 3, [(0,)]),
+            ("one move reaches safety", 0, [(0, 0, 5), (0, 1, 30), (2, 0, 30), (1, 0, 15)], 5, []),
+            ("currently safe piece", 0, [(0, 0, 14), (2, 0, 40)], 2, []),
+            ("tied pair keeps singles and pair", 0, [(0, 0, 5), (0, 1, 5), (2, 0, 30), (2, 1, 30)], 2, [(0,), (1,), (0, 1)]),
+            ("deployment available", 0, [(0, 0, 5), (2, 0, 30)], 6, []),
+            ("private lane move available", 0, [(0, 0, 5), (0, 1, 53), (2, 0, 28)], 3, []),
+            ("another color", 2, [(2, 0, 5), (0, 0, 28)], 3, [(0,)]),
+        )
+        for name, current, placements, roll, expected in cases:
+            with self.subTest(case=name):
+                state = initial_state(4)
+                state.current_player_index = current
+                state.dice_roll = roll
+                for player_id, piece_id, position in placements:
+                    state.players[player_id].pieces[piece_id].position = position
+                moves = legal_moves(state, roll)
+                before, original_moves = deepcopy(state), deepcopy(moves)
+                advancing = PersonalAgent().threatened_advancement(state, moves)
+                self.assertEqual([move.piece_ids for move in advancing], expected)
+                self.assertEqual(state, before)
+                self.assertEqual(moves, original_moves)
+
+        self.assertEqual(PersonalAgent().threatened_advancement(initial_state(4), []), [])
