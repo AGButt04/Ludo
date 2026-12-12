@@ -123,3 +123,15 @@ class TraceChecks(unittest.TestCase):
             self.assertEqual([json.loads(line) for line in path.read_text().splitlines()], trace)
             with self.assertRaises(FileExistsError):
                 save_trace(trace, str(path))
+
+    def test_start_records_agent_types(self):
+        trace = []
+        run_game(4, 0, trace=trace)
+        self.assertEqual(trace[0]['trace_version'], 2)
+        self.assertEqual(trace[0]['agent_types'], ['random'] * 4)
+        self.assertNotIn('agent_type', trace[0])
+        lineup, trace = ['random', 'personal'], []
+        result = run_game(2, 3, trace=trace, agent_types=lineup)
+        lineup[0] = 'changed'  # Editing the caller's list later must not rewrite the trace.
+        self.assertEqual(trace[0]['agent_types'], ['random', 'personal'])
+        self.check_game(trace, result)  # Every move the personal agent made is checked independently.

@@ -1,3 +1,4 @@
+import random
 from copy import deepcopy
 from Game.models import GameState, Move
 from Game.engine import play_turn
@@ -9,6 +10,34 @@ from Game.constants import TRACK_START, TRACK_END, YARD, HOME_START, FINISHED
 HALFWAY = 27
 
 class PersonalAgent:
+    def __init__(self, seed: int | None = None):
+        self.rng = random.Random(seed)
+
+    def choose_move(self, state, moves):
+        if not moves:
+            return None
+
+        priorities = [
+            self.winning_moves,
+            self.win_preventing_moves,
+            self.advanced_protection,
+            self.capture_or_deployment,
+            self.capture_or_home_entry,
+            self.deployment_or_protection,
+            self.safe_square_departure,
+            self.blockade_preference,
+            self.trailing_piece_moves,
+            self.threatened_advancement
+        ]
+
+        for helper in priorities:
+            result = helper(state, moves)
+
+            if result:
+                return self.rng.choice(result)
+
+        return self.rng.choice(moves)
+
     def simulate_move(self, state: GameState, move: Move) -> GameState:
         state_copy = deepcopy(state)
         play_turn(state_copy, move)
@@ -150,6 +179,9 @@ class PersonalAgent:
                 return saving_moves
 
         return []
+
+    def advanced_protection(self, state, moves):
+        return self.protective_moves(state, moves, HALFWAY)
 
     # Rule 3: Prefer deployment unless a threatened piece above halfway can be saved.
     def deployment_moves(self, state, moves):
@@ -303,9 +335,8 @@ class PersonalAgent:
 
         home_moves = self.home_entry_moves(state, moves)
         threatened_entry_moves = self.threatened_entry_moves(state, home_moves)
-        protective_moves = self.protective_moves(state, moves, HALFWAY)
 
-        if threatened_entry_moves or protective_moves:
+        if threatened_entry_moves:
             return []
 
         captures = self.captured_pieces(state, capture_moves[0])

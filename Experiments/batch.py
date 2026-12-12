@@ -4,6 +4,17 @@ from Experiments.results_io import save_result, load_results, validate_results
 from Experiments.run_config import prepare_run
 from pathlib import Path
 
+def game_setup(game_id, lineup):
+    n = len(lineup)
+    shift = game_id % n
+    starting_seat = (game_id // n) % n
+    agent_types = []
+
+    for seat in range(n):
+        agent_types.append(lineup[(seat - shift) % n])
+
+    return agent_types, starting_seat
+
 def run_batch(num_games: int, output_path: str, base_seed: int = 0, num_players: int = 4, max_turns: int = 10000) -> list[GameResult]:
     for name, value in (
         ("num_games", num_games),

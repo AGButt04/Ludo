@@ -82,3 +82,17 @@ class RunnerChecks(unittest.TestCase):
         for value in (-1, 4):
             with self.assertRaises(ValueError):
                 runner.run_game(starting_player_index=value)
+
+    def test_agent_types(self):
+        # Naming every seat "random" reproduces the default game exactly.
+        self.assertEqual(runner.run_game(seed=0, agent_types=["random"] * 4), runner.run_game(seed=0))
+        lineup = ["random", "personal"]  # 2 players keeps the suite fast
+        result = runner.run_game(num_players=2, seed=3, agent_types=lineup)
+        self.assertEqual(result.invalid_choices, 0)
+        self.assertFalse(result.truncated)
+        self.assertEqual(result, runner.run_game(num_players=2, seed=3, agent_types=lineup))
+        self.assertIsInstance(runner.make_agent("personal", 1), runner.PersonalAgent)
+        self.assertIsInstance(runner.make_agent("random", 1), RandomAgent)
+        for bad in (["random", "random"], ["persnal", "random", "random", "random"]):
+            with self.subTest(agent_types=bad), self.assertRaises(ValueError):
+                runner.run_game(seed=0, agent_types=bad)

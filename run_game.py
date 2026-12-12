@@ -7,8 +7,21 @@ from Game.errors import InvalidMoveError, AgentRetryLimitError
 from copy import deepcopy
 from Game.audit import snapshot_state, make_transition
 from dataclasses import asdict
+from Agents.AGB import PersonalAgent
 
-def run_game(num_players=4, seed=0, max_turns=10000, starting_player_index = 0, trace=None) -> GameResult:
+def make_agent(agent_type, seed):
+    if agent_type == "random":
+        return RandomAgent(seed)
+    if agent_type == "personal":
+        return PersonalAgent(seed)
+
+    raise ValueError('Agent type must be either "random" or "personal".')
+
+def run_game(num_players=4, seed=0, max_turns=10000, starting_player_index = 0, trace=None, agent_types=None) -> GameResult:
+    if agent_types is None:
+        agent_types = ["random"] * num_players
+    if len(agent_types) != num_players:
+        raise ValueError("The agent types must be equal to number of players.")
     if type(seed) is not int:
         raise TypeError("Seed must be an integer.")
     if type(max_turns) is not int:
@@ -25,7 +38,7 @@ def run_game(num_players=4, seed=0, max_turns=10000, starting_player_index = 0, 
 
     state.current_player_index = starting_player_index
     dice = Dice(seed)
-    random_agents = {}
+    agents = {}
 
     game_result = GameResult(
         winner_id=None,
@@ -41,15 +54,15 @@ def run_game(num_players=4, seed=0, max_turns=10000, starting_player_index = 0, 
     )
 
 
-    for player in state.players:
-        r_agent = RandomAgent(seed + 1 + player.player_id)
-        random_agents[player.player_id] = r_agent
+    for index, player in enumerate(state.players):
+        agent = make_agent(agent_types[index], seed + 1 + player.player_id)
+        agents[player.player_id] = agent
 
     if trace is not None:
         trace.append({
-            "event": "start", "trace_version": 1, "seed": seed,
+            "event": "start", "trace_version": 2, "seed": seed,
             "num_players": num_players, "starting_player_index": starting_player_index,
-            "max_turns": max_turns, "agent_type": "random",
+            "max_turns": max_turns, "agent_types": list(agent_types),
             "max_invalid_attempts": 3, "invalid_action_policy": "forfeit_remaining_turn",
             "state": snapshot_state(state),
         })
@@ -70,7 +83,7 @@ def run_game(num_players=4, seed=0, max_turns=10000, starting_player_index = 0, 
 
         while state.dice_roll is not None:
             current_player = state.current_player()
-            agent = random_agents[current_player.player_id]
+            agent = agents[current_player.player_id]
             rejections = []
 
             try:

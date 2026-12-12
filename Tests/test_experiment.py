@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from Experiments.batch import run_experiment
+from Experiments.batch import game_setup, run_experiment
 from Experiments.results_io import save_result
 
 
@@ -80,3 +80,22 @@ class ExperimentChecks(unittest.TestCase):
                 with self.assertRaises((TypeError, ValueError)):
                     run_experiment(5, str(folder), max_new_games=value)
                 self.assertFalse(folder.exists())
+
+    def test_game_setup_rotates_agents_and_starts(self):
+        lineup = ['personal', 'random', 'random', 'random']
+        original = list(lineup)
+        self.assertEqual(game_setup(0, lineup), (['personal', 'random', 'random', 'random'], 0))
+        self.assertEqual(game_setup(1, lineup), (['random', 'personal', 'random', 'random'], 0))
+        self.assertEqual(game_setup(4, lineup), (['personal', 'random', 'random', 'random'], 1))
+        self.assertEqual(game_setup(15, lineup), (['random', 'random', 'random', 'personal'], 3))
+        self.assertEqual(game_setup(16, lineup), game_setup(0, lineup))
+        # Every agent seat meets every starting seat exactly once in 16 games.
+        combos = set()
+        for game_id in range(16):
+            agents, start = game_setup(game_id, lineup)
+            combos.add((agents.index('personal'), start))
+        self.assertEqual(len(combos), 16)
+        self.assertEqual([game_setup(g, ['personal', 'random']) for g in range(4)],
+                         [(['personal', 'random'], 0), (['random', 'personal'], 0),
+                          (['personal', 'random'], 1), (['random', 'personal'], 1)])
+        self.assertEqual(lineup, original)

@@ -202,6 +202,14 @@ Finish the planned manual review and address demonstrated bugs. Next development
 
 **Status:** Complete for the helper changes (December 12 verification). Extracted `threatened_entry_moves(state, home_moves)` from `capture_or_home_entry` for reuse. Added `capture_or_deployment` (user's option B with option 1's rescue check): when deployment and preferred safe captures both exist, defer with `[]` if threatened home entry or protection of a piece at `HALFWAY` or above is available. Otherwise prefer the ranked captures when their captured position is at least `HALFWAY`; prefer deployment below that threshold. If either category is absent, return no preference for later decision steps. All 104 tests pass; Codex independently reran the suite. No implementation changes made during logging. Final policy integration remains separate.
 
+## Task 60b — Give advanced rescue an explicit policy priority
+
+**Status:** Complete for this integration fix (December 12 verification). `choose_move` now checks `advanced_protection` (wrapper for `protective_moves(..., HALFWAY)`) after own wins and opponent-win prevention, before capture/deployment decisions. Removed the advanced-protection guard from `capture_or_deployment`; its threatened-home-entry guard remains for standalone calls. Codex inspected the order and independently reran all 106 tests; added the home-entry rescue scenario to the existing `choose_move` test alongside advanced-piece rescue over capture. Both choose piece 1 as intended. In the integrated policy the home-entry example is handled by `advanced_protection`, not a later numbered step; `[]` in the standalone helper merely defers. Seeded ties and legal fallback remain. No agent implementation changes made during this review; runner integration/evaluation and postponed Rules 9–10 are separate work. This supersedes Task 59's advanced-rescue deferral description.
+
+## Task 61, Part C1 — Balance agent seats and starting seats
+
+**Status:** Complete for the setup helper. `game_setup(game_id, lineup)` in `Experiments/batch.py` rotates the lineup by `game_id % n` and sets the starting seat to `(game_id // n) % n`, returning a new lineup without changing the input. With one personal agent, every agent-seat/starting-seat combination appears once per 16 games for four players (four games for two players), then repeats. `test_game_setup_rotates_agents_and_starts` verifies examples, cycle repetition, combination coverage, two-player ordering, and unchanged input. Codex independently reran all 109 tests: pass. Connecting this helper to experiment execution and saved-run compatibility is separate from C1.
+
 ## Workflow
 
 Explain → student implements → review/fix → test. Keep chunks understandable, preserve the student's code ownership, and avoid repeating demo edits or adding speculative infrastructure. The user authorized this cleanup; useful tests and existing results are retained.

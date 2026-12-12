@@ -79,6 +79,41 @@ class PersonalAgentChecks(unittest.TestCase):
                 self.assertEqual(state, before)
                 self.assertEqual(moves, original_moves)
 
+    def test_choose_move_follows_priorities(self):
+        # Same positions as test_capture_or_deployment: the priority list, not chance, decides.
+        cases = (
+            ("capture past halfway", [(0, 0, 10), (2, 0, 42)], {(0,)}),
+            ("deploy over small capture", [(0, 0, 10), (1, 0, 3)], {(1,), (2,), (3,)}),
+            # Red 30 is threatened by Blue at absolute 26; saving it beats capturing Yellow 42.
+            ("rescue advanced piece over capture", [(0, 0, 10), (2, 0, 42), (0, 1, 30), (3, 0, 39)], {(1,)}),
+            ("rescue threatened home entrant over capture", [(0, 0, 10), (2, 0, 42), (0, 1, 47), (1, 0, 30)], {(1,)}),
+        )
+        for label, placements, allowed in cases:
+            for seed in range(5):
+                with self.subTest(case=label, seed=seed):
+                    state = initial_state(4)
+                    state.dice_roll = 6
+                    for owner, piece, position in placements:
+                        state.players[owner].pieces[piece].position = position
+                    moves = legal_moves(state, 6)
+                    before, original_moves = deepcopy(state), deepcopy(moves)
+                    move = PersonalAgent(seed).choose_move(state, moves)
+                    self.assertIn(move.piece_ids, allowed)
+                    self.assertEqual(state, before)
+                    self.assertEqual(moves, original_moves)
+
+    def test_choose_move_seeded_and_never_passes(self):
+        state = initial_state(4)
+        state.dice_roll = 6
+        moves = legal_moves(state, 6)
+        self.assertIsNone(PersonalAgent(0).choose_move(state, []))
+        for seed in range(5):
+            with self.subTest(seed=seed):
+                first = PersonalAgent(seed).choose_move(state, moves)
+                again = PersonalAgent(seed).choose_move(state, moves)
+                self.assertIn(first, moves)
+                self.assertEqual(first, again)
+
     def test_capture_or_deployment(self):
         # Red piece 0 at relative 10 can roll 6 onto absolute 16.
         # Yellow 42, Green 3 and Blue 39 sit at absolute 16, 16 and 26.
@@ -86,7 +121,10 @@ class PersonalAgentChecks(unittest.TestCase):
             ("capture past halfway beats deployment", 6, [(0, 0, 10), (2, 0, 42)], [(0,)]),
             ("deployment beats capture below halfway", 6, [(0, 0, 10), (1, 0, 3)], [(1,), (2,), (3,)]),
             ("no capture: leave it to later steps", 6, [(0, 0, 10)], []),
-            ("rescue an advanced piece first", 6, [(0, 0, 10), (2, 0, 42), (0, 1, 30), (3, 0, 39)], []),
+            # Advanced rescue now happens earlier, in advanced_protection (see choose_move test).
+            ("advanced rescue is not this helper's job", 6, [(0, 0, 10), (2, 0, 42), (0, 1, 30), (3, 0, 39)], [(0,)]),
+            # Red 47 is threatened by Green at absolute 43 and can enter home with the 6.
+            ("threatened home entrant: leave it to step 4", 6, [(0, 0, 10), (2, 0, 42), (0, 1, 47), (1, 0, 30)], []),
             ("no deployment: leave it to later steps", 3, [(0, 0, 13), (2, 0, 42)], []),
         )
         for label, roll, placements, expected in cases:
