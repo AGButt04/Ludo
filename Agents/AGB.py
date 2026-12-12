@@ -266,8 +266,7 @@ class PersonalAgent:
 
         return entering
 
-    def capture_or_home_entry(self, state, moves):
-        home_moves = self.home_entry_moves(state, moves)
+    def threatened_entry_moves(self, state, home_moves):
         threatened_entry_moves = []
 
         for move in home_moves:
@@ -280,12 +279,40 @@ class PersonalAgent:
                     threatened_entry_moves.append(move)
                     break
 
+        return threatened_entry_moves
+
+    def capture_or_home_entry(self, state, moves):
+        home_moves = self.home_entry_moves(state, moves)
+        threatened_entry_moves = self.threatened_entry_moves(state, home_moves)
+
         # Rescuing a threatened piece into the home lane comes first.
         if threatened_entry_moves:
             return threatened_entry_moves
 
         captures = self.preferred_capture_moves(state, moves)
         return captures or home_moves
+
+    def capture_or_deployment(self, state, moves):
+        deploying = self.deployment_moves(state, moves)
+        if not deploying:
+            return []
+
+        capture_moves = self.preferred_capture_moves(state, moves)
+        if not capture_moves:
+            return []
+
+        home_moves = self.home_entry_moves(state, moves)
+        threatened_entry_moves = self.threatened_entry_moves(state, home_moves)
+        protective_moves = self.protective_moves(state, moves, HALFWAY)
+
+        if threatened_entry_moves or protective_moves:
+            return []
+
+        captures = self.captured_pieces(state, capture_moves[0])
+        if captures[0].position >= HALFWAY:
+            return capture_moves
+
+        return deploying
 
     # Rule 6: Avoid leaving a safe square exposed when a useful safe alternative exists.
     def exposed_safe_square_moves(self, state, moves):
@@ -455,7 +482,7 @@ class PersonalAgent:
             if TRACK_START <= pieces[0].position <= TRACK_END:
                 lowest_position = min(lowest_position, pieces[0].position)
                 track_moves.append((move, pieces[0].position))
-        
+
         if not track_moves:
             return []
 
@@ -464,7 +491,7 @@ class PersonalAgent:
                 lowest_moves.append(move)
 
         return lowest_moves
-    
+
     # If every move leaves a threatened piece threatened, advance the most progressed.
     def threatened_advancement(self, state, moves):
         if not moves:
@@ -477,15 +504,15 @@ class PersonalAgent:
             _, pieces = get_move_pieces(state, move)
             current_position = pieces[0].position
             threats_before = self.capture_threats(state, move.player_id, pieces[0].piece_id)
-            
-            after = self.simulate_move(state, move)            
+
+            after = self.simulate_move(state, move)
             threats_after = self.capture_threats(after, move.player_id, pieces[0].piece_id)
 
             if not threats_before or not threats_after:
                 return []
-            
+
             highest_position = max(highest_position, current_position)
             track_moves.append((move, current_position))
-        
+
         highest_moves = [move for move, position in track_moves if position == highest_position]
         return highest_moves

@@ -79,6 +79,30 @@ class PersonalAgentChecks(unittest.TestCase):
                 self.assertEqual(state, before)
                 self.assertEqual(moves, original_moves)
 
+    def test_capture_or_deployment(self):
+        # Red piece 0 at relative 10 can roll 6 onto absolute 16.
+        # Yellow 42, Green 3 and Blue 39 sit at absolute 16, 16 and 26.
+        cases = (
+            ("capture past halfway beats deployment", 6, [(0, 0, 10), (2, 0, 42)], [(0,)]),
+            ("deployment beats capture below halfway", 6, [(0, 0, 10), (1, 0, 3)], [(1,), (2,), (3,)]),
+            ("no capture: leave it to later steps", 6, [(0, 0, 10)], []),
+            ("rescue an advanced piece first", 6, [(0, 0, 10), (2, 0, 42), (0, 1, 30), (3, 0, 39)], []),
+            ("no deployment: leave it to later steps", 3, [(0, 0, 13), (2, 0, 42)], []),
+        )
+        for label, roll, placements, expected in cases:
+            with self.subTest(case=label):
+                state = initial_state(4)
+                state.dice_roll = roll
+                for owner, piece, position in placements:
+                    state.players[owner].pieces[piece].position = position
+                moves = legal_moves(state, roll)
+                before, original_moves = deepcopy(state), deepcopy(moves)
+                actual = PersonalAgent().capture_or_deployment(state, moves)
+                self.assertEqual([move.piece_ids for move in actual], expected)
+                self.assertEqual(PersonalAgent().capture_or_deployment(state, []), [])
+                self.assertEqual(state, before)
+                self.assertEqual(moves, original_moves)
+
     def test_home_entry_moves(self):
         for positions, roll, expected in (
             ([50, 0, 0, 0], 3, [(0,)]),

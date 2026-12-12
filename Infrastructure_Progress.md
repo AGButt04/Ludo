@@ -198,6 +198,10 @@ Finish the planned manual review and address demonstrated bugs. Next development
 
 **Status:** Complete for Rule 8's immediate-move helpers (December 3 review). `trailing_piece_moves` returns safe moves of the least-progressed selected shared-track piece, preserving ties. `threatened_advancement` returns moves of the most-progressed piece only when every supplied choice moves a currently threatened piece that remains threatened. Reviewed tests cover ordering, safety, ties/singles/pairs, yard/private-lane exclusions, home entry, other colors, empty choices, and unchanged inputs. All 103 tests pass; no code changes needed. These are candidate preferences, not a complete policy: `choose_move` must enforce higher priorities and fallback. Threat comparison is binary (present/absent), not a ranking of partial risk reductions; that design question remains open. Full-turn planning remains Rule 9.
 
+## Task 59 — Capture versus deployment with rescue priority
+
+**Status:** Complete for the helper changes (December 12 verification). Extracted `threatened_entry_moves(state, home_moves)` from `capture_or_home_entry` for reuse. Added `capture_or_deployment` (user's option B with option 1's rescue check): when deployment and preferred safe captures both exist, defer with `[]` if threatened home entry or protection of a piece at `HALFWAY` or above is available. Otherwise prefer the ranked captures when their captured position is at least `HALFWAY`; prefer deployment below that threshold. If either category is absent, return no preference for later decision steps. All 104 tests pass; Codex independently reran the suite. No implementation changes made during logging. Final policy integration remains separate.
+
 ## Workflow
 
 Explain → student implements → review/fix → test. Keep chunks understandable, preserve the student's code ownership, and avoid repeating demo edits or adding speculative infrastructure. The user authorized this cleanup; useful tests and existing results are retained.
