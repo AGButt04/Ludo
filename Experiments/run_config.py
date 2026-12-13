@@ -2,10 +2,11 @@ import json
 from pathlib import Path
 
 def prepare_run(
-    run_dir: str, 
-    base_seed: int, 
-    num_players: int, 
-    max_turns: int
+    run_dir: str,
+    base_seed: int,
+    num_players: int,
+    max_turns: int,
+    lineup: list[str]
 ) -> Path:
 
     if type(run_dir) is not str:
@@ -21,6 +22,15 @@ def prepare_run(
     if max_turns <= 0:
         raise ValueError("Max turns must be positive.")
 
+    if type(lineup) is not list:
+        raise TypeError("The lineup must be a list.")
+    if len(lineup) != num_players:
+        raise ValueError("The number of agent types must be equal to number of players.")
+
+    for agent in lineup:
+        if type(agent) is not str:
+            raise TypeError("The agent type must be a string.")
+
     folder = Path(run_dir)
     config_path = folder / "config.json"
     results_path = folder / "games.jsonl"
@@ -29,10 +39,10 @@ def prepare_run(
         "base_seed": base_seed,
         "num_players": num_players,
         "max_turns": max_turns,
-        "schema_version": 2,
+        "schema_version": 3,
         "rules_version": 1,
-        "agent_type": "random",
-        "starting_seat_policy": "rotate",
+        "agent_lineup": list(lineup),
+        "starting_seat_policy": "rotate_after_agent_cycle",
         "max_invalid_attempts": 3,
         "invalid_action_policy": "forfeit_remaining_turn"
     }
@@ -44,7 +54,7 @@ def prepare_run(
 
         if saved_config != config:
             raise ValueError("This run already has different settings. Use a new run directory.")
-        
+
         # Python treats True == 1; stored setting types must match too.
         if any(type(saved_config[key]) is not type(value) for key, value in config.items()):
             raise ValueError("Saved config contains incorrect setting types.")

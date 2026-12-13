@@ -104,3 +104,12 @@ def validate_results(result: GameResult) -> None:
 
     if result.invalid_choices > 2 * result.moves_played + 3 * result.forfeited_turns:
         raise ValueError("Invalid choices exceed the allowed attempts for moves and forfeitures.")
+
+    if type(result.agent_types) is not list:
+        raise TypeError("The agent types must be a list.")
+    if len(result.agent_types) != result.num_players:
+        raise ValueError("The number of agent types must be equal to number of players.")
+
+    for agent_type in result.agent_types:
+        if type(agent_type) is not str:
+            raise TypeError("The agent type must be a string.")

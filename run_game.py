@@ -50,7 +50,8 @@ def run_game(num_players=4, seed=0, max_turns=10000, starting_player_index = 0, 
         moves_played=0,
         truncated=False,
         invalid_choices=0,
-        forfeited_turns=0
+        forfeited_turns=0,
+        agent_types=list(agent_types)
     )
 
 

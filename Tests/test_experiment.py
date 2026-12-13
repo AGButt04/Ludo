@@ -5,7 +5,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from Experiments.batch import game_setup, run_experiment
+from Experiments.batch import game_setup, run_experiment, summarize_results
+from Game.models import GameResult
 from Experiments.results_io import save_result
 
 
@@ -19,7 +20,7 @@ class ExperimentChecks(unittest.TestCase):
             original = path.read_bytes()
             resumed = run_experiment(5, folder)
             self.assertEqual([r.seed for r in resumed], list(range(5)))
-            self.assertEqual([r.starting_player_index for r in resumed], [0, 1, 2, 3, 0])
+            self.assertEqual([r.starting_player_index for r in resumed], [0, 0, 0, 0, 1])
             self.assertTrue(path.read_bytes().startswith(original))
             self.assertEqual(len(path.read_text().splitlines()), 5)
             before = path.read_bytes()
@@ -36,7 +37,7 @@ class ExperimentChecks(unittest.TestCase):
             source = run_experiment(3, str(Path(root) / 'source'), max_turns=1)
             folder = str(Path(root) / 'gaps')
             from Experiments.run_config import prepare_run
-            path = prepare_run(folder, 0, 4, 1)
+            path = prepare_run(folder, 0, 4, 1, ['random'] * 4)
             save_result(source[2], str(path))
             save_result(source[0], str(path))
             self.assertEqual(run_experiment(3, folder, max_turns=1), source)
@@ -55,7 +56,8 @@ class ExperimentChecks(unittest.TestCase):
             invalid = [original + original, original + '{']
             for field, value in [('seed', 99), ('num_players', 2),
                                  ('starting_player_index', 1), ('max_turns', 2),
-                                 ('winner_id', 0), ('truncated', False)]:
+                                 ('winner_id', 0), ('truncated', False),
+                                 ('agent_types', ['personal', 'random', 'random', 'random'])]:
                 changed = dict(record)
                 changed[field] = value
                 invalid.append(json.dumps(changed) + '\n')
@@ -99,3 +101,51 @@ class ExperimentChecks(unittest.TestCase):
                          [(['personal', 'random'], 0), (['random', 'personal'], 0),
                           (['personal', 'random'], 1), (['random', 'personal'], 1)])
         self.assertEqual(lineup, original)
+
+    def test_lineup_rotates_saves_and_resumes(self):
+        """The experiment uses game_setup, records it, and checks it on resume."""
+        lineup = ['personal', 'random', 'random', 'random']
+        with TemporaryDirectory() as root:
+            folder = str(Path(root) / 'eval')
+            run_experiment(6, folder, max_turns=1, max_new_games=3, lineup=lineup)
+            results = run_experiment(6, folder, max_turns=1, lineup=lineup)
+            for game_id, result in enumerate(results):
+                with self.subTest(game_id=game_id):
+                    self.assertEqual((result.agent_types, result.starting_player_index),
+                                     game_setup(game_id, lineup))
+            for other in (['random'] * 4, ['random', 'personal', 'random', 'random']):
+                with self.subTest(other=other), patch('Experiments.batch.run_game') as play:
+                    with self.assertRaises(ValueError):
+                        run_experiment(6, folder, max_turns=1, lineup=other)
+                    play.assert_not_called()
+
+    def test_summary_counts_wins_by_agent_per_seat(self):
+        """Win rate per agent is wins / seats held in completed games."""
+        a = GameResult(0, 0, 4, 0, 100, 50, 60, False, 0, 0,
+                       ['personal', 'random', 'random', 'random'])
+        b = GameResult(2, 1, 4, 0, 100, 50, 60, False, 0, 0,
+                       ['random', 'personal', 'random', 'random'])
+        cutoff = GameResult(None, 2, 4, 0, 100, 100, 60, True, 0, 0,
+                            ['random', 'random', 'personal', 'random'])
+        summary = summarize_results([a, b, cutoff])
+        self.assertEqual(summary['wins_by_agent'], {'personal': 1, 'random': 1})
+        self.assertEqual(summary['win_rates_by_agent_seat'], {'personal': 0.5, 'random': 1 / 6})
+        self.assertEqual((summary['total_games'], summary['cutoffs']), (3, 1))
+        self.assertEqual(summary['wins_by_player'], {0: 1, 1: 0, 2: 1, 3: 0})
+        never_won = summarize_results([b])
+        self.assertEqual(never_won['wins_by_agent'], {'random': 1})
+        self.assertEqual(never_won['win_rates_by_agent_seat'], {'personal': 0.0, 'random': 1 / 3})
+        for results in ([], [cutoff]):
+            with self.subTest(results=results):
+                summary = summarize_results(results)
+                self.assertEqual(summary['wins_by_agent'], {})
+                self.assertEqual(summary['win_rates_by_agent_seat'], {})
+
+    def test_all_random_seat_rates_sum_to_one(self):
+        """With every seat random, one game's single win is shared over all seats."""
+        with TemporaryDirectory() as root:
+            results = run_experiment(8, str(Path(root) / 'run'), max_turns=10000)
+            summary = summarize_results(results)
+            seats = 4 * summary['completed_games']
+            self.assertEqual(summary['win_rates_by_agent_seat'],
+                             {'random': summary['completed_games'] / seats})

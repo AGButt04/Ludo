@@ -39,7 +39,7 @@ class Player:
         self.pieces = [
             Piece(self.player_id, piece_id) for piece_id in range(PIECES_PER_PLAYER)
         ]
-    
+
     # Return the player's ID, color, and piece descriptions without changing state.
     def __str__(self) -> str:
         # Call each piece's __str__ and join its description with newlines.
@@ -58,7 +58,7 @@ class GameState:
     def current_player(self) -> Player:
         # Return the player at the current index without advancing the turn.
         return self.players[self.current_player_index]
-    
+
     def __str__(self) -> str:
         # Return player descriptions, current player ID, and current roll as text.
 
@@ -72,13 +72,13 @@ class GameState:
 
 @dataclass
 class Move:
-    # Record a single/pair choice; creating it neither moves 
+    # Record a single/pair choice; creating it neither moves
     # pieces nor checks board legality.
     player_id: int
     piece_ids: tuple[int, ...]
 
     def __post_init__(self):
-        # Validate ID types/ranges and selection size; 
+        # Validate ID types/ranges and selection size;
         # game rules check state and roll later.
 
         if type(self.player_id) != int:
@@ -89,7 +89,7 @@ class Move:
 
         if not 0 <= self.player_id <= 3:
             raise ValueError("Player ID must be between 0 and 3")
-        
+
         if len(self.piece_ids) not in (1, 2):
             raise ValueError("A move must select one or two pieces")
 
@@ -102,8 +102,8 @@ class Move:
         # A pair must select two different pieces, never the same piece twice.
         if len(set(self.piece_ids)) != len(self.piece_ids):
             raise ValueError("A move cannot select the same piece twice")
-        
-        
+
+
     def __str__(self) -> str:
         return (
             f"Move:\n"
@@ -115,7 +115,7 @@ class Move:
 class GameResult:
     # Store one game's summary in memory; file saving is handled separately.
 
-    winner_id: int | None # Records the ID of the winner of the game, if there was one. 
+    winner_id: int | None # Records the ID of the winner of the game, if there was one.
     seed: int # Reproduce a game with the same code and settings.
     num_players: int # How many players played in the game, 2 or 4?
     starting_player_index: int # Starting seat's index in the players list, not a player ID.
@@ -125,17 +125,17 @@ class GameResult:
     truncated: bool # Stopped at the turn limit without a winner; not a declared draw.
     invalid_choices: int # How many choiced were rejected?
     forfeited_turns: int # How many turns were cut short after three rejected choices?
-
+    agent_types: list[str] # Agent type in each seat, in seat order.
 
 def initial_state(num_players: int) -> 'GameState':
     # Validate the player count, then create a state with fresh players and pieces.
     # Pieces start in the yard; the first player is current and no rolls are pending.
-    
+
     if type(num_players) != int:
         raise TypeError("Number of players must be an integer")
 
     if num_players not in (2, 4):
         raise ValueError("Number of players must be either 2 or 4")
-    
+
     players = [Player(player_id) for player_id in range(num_players)]
     return GameState(players=players)

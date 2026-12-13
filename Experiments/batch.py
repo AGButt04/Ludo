@@ -61,7 +61,12 @@ def summarize_results(results: list[GameResult]) -> dict:
     total_turns = 0
     total_moves = 0
     wins = {}
+    player_win_rate = {}
     total_games = len(results)
+
+    wins_by_agent = {}
+    win_rates_by_agent_seat = {}
+    seats_held = {}
 
     if results:
         for player_id in range(num_players):
@@ -76,10 +81,17 @@ def summarize_results(results: list[GameResult]) -> dict:
         else:
             completed += 1
             wins[result.winner_id] += 1
+            wins_by_agent[result.agent_types[result.winner_id]] = wins_by_agent.get(result.agent_types[result.winner_id], 0) + 1
 
-    player_win_rate = {}
+            for agent_type in result.agent_types:
+                seats_held[agent_type] = seats_held.get(agent_type, 0) + 1
+
     for player_id, win_count in wins.items():
         player_win_rate[player_id] = win_count / completed if completed > 0 else None
+
+    for agent_type in seats_held.keys():
+        win_rates_by_agent_seat[agent_type] = wins_by_agent.get(agent_type, 0) / seats_held[agent_type]
+
 
     # These averages include cutoff games; win rates use only completed games.
     avg_turns = total_turns / total_games if total_games > 0 else None
@@ -93,6 +105,8 @@ def summarize_results(results: list[GameResult]) -> dict:
         "win_rates_completed_games": player_win_rate,
         "average_turns_all_games": avg_turns,
         "average_moves_all_games": avg_moves,
+        "wins_by_agent": wins_by_agent,
+        "win_rates_by_agent_seat": win_rates_by_agent_seat
     }
 
     return result
@@ -103,7 +117,8 @@ def run_experiment(
     base_seed: int = 0,
     num_players: int = 4,
     max_turns: int = 10000,
-    max_new_games = None
+    max_new_games = None,
+    lineup = None
 ) -> list[GameResult]:
 
     if type(target_games) is not int:
@@ -117,7 +132,10 @@ def run_experiment(
         if max_new_games <= 0:
             raise ValueError("Max new games must be positive.")
 
-    results_path = prepare_run(run_dir, base_seed, num_players, max_turns)
+    if lineup is None:
+        lineup = ["random"] * num_players
+
+    results_path = prepare_run(run_dir, base_seed, num_players, max_turns, lineup)
 
     if results_path.exists():
         results = load_results(str(results_path))
@@ -128,6 +146,7 @@ def run_experiment(
 
     for result in results:
         game_id = result.seed - base_seed
+        agent_types, starting_seat = game_setup(game_id, lineup)
 
         if not 0 <= game_id < target_games:
             raise ValueError("Saved game ID is outside the requested range.")
@@ -135,8 +154,10 @@ def run_experiment(
         if result.num_players != num_players or result.max_turns != max_turns:
             raise ValueError("Saved game settings do not match this experiment.")
 
-        if result.starting_player_index != game_id % num_players:
+        if result.starting_player_index != starting_seat:
             raise ValueError("Saved game has the wrong starting player.")
+        if result.agent_types != agent_types:
+            raise ValueError("Saved game has the wrong agent types.")
 
         if game_id in saved_game_ids:
             raise ValueError("This game appears more than once in the results.")
@@ -152,11 +173,14 @@ def run_experiment(
         if max_new_games is not None and new_games >= max_new_games:
             break
 
+        agent_types, starting_seat = game_setup(game_id, lineup)
+
         result = run_game(
             num_players=num_players,
             seed=base_seed + game_id,
             max_turns=max_turns,
-            starting_player_index=game_id % num_players,
+            starting_player_index=starting_seat,
+            agent_types=agent_types
         )
 
         save_result(result, str(results_path))
