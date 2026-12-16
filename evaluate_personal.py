@@ -1,5 +1,29 @@
 from Experiments.batch import run_experiment, summarize_results
 
+# Official experiments. Finished ones are not replayed; their summary is just printed again.
+# Never change a finished experiment's settings. Give a new experiment a new seed and folder.
+EXPERIMENTS = [
+    {
+        "name": "Personal Agent v1 vs three random agents",
+        "lineup": ["personal", "random", "random", "random"],
+        "base_seed": 20000,
+        "run_dir": "Results/personal_v1_vs_3random_400g_seed20000",
+    },
+    {
+        "name": "Personal Agent v1 vs three simple agents",
+        "lineup": ["personal", "simple", "simple", "simple"],
+        "base_seed": 30000,
+        "run_dir": "Results/personal_v1_vs_3simple_400g_seed30000",
+    },
+    {
+        "name": "Simple agent vs three random agents",
+        "lineup": ["simple", "random", "random", "random"],
+        "base_seed": 40000,
+        "run_dir": "Results/simple_vs_3random_400g_seed40000",
+    },
+]
+
+
 def print_summary(summary):
     equal_strength = 1 / len(summary["wins_by_player"])
 
@@ -22,16 +46,18 @@ def print_summary(summary):
 
 
 if __name__ == "__main__":
-    print("Playing...")
+    for experiment in EXPERIMENTS:
+        print()
+        print(f"=== {experiment['name']} ===")
+        print("Playing...", flush=True)
 
-    results = run_experiment(
-        target_games=400,
-        run_dir="Results/personal_v1_vs_3random_400g_seed20000",
-        base_seed=20000,
-        max_turns=10000,
-        max_new_games=None,
-        lineup=["personal", "random", "random", "random"]
-    )
+        results = run_experiment(
+            target_games=400,
+            run_dir=experiment["run_dir"],
+            base_seed=experiment["base_seed"],
+            num_players=4,
+            max_turns=10000,
+            lineup=experiment["lineup"],
+        )
 
-    summary = summarize_results(results)
-    print_summary(summary)
+        print_summary(summarize_results(results))
