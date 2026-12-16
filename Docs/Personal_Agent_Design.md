@@ -1,6 +1,6 @@
 # Abdul's rule-based Ludo agent
 
-Updated November 23, 2026. Playing preferences; implementation status is tracked in Infrastructure_Progress.md.
+Updated December 16, 2026. Playing preferences; implementation status is tracked in Infrastructure_Progress.md.
 Goal: imitate Abdul's defensive, progress-focused style in a winner-only game.
 Strength must be tested; these are personal heuristics, not proven optimal rules.
 Use Rules.md for game mechanics. Discuss implementation separately, step by step.
@@ -80,8 +80,7 @@ How to choose between partial interventions against multiple threats remains ope
    before reaching the square. This is a proximity heuristic, not a prediction
    of the opponent's chosen move or a full path-obstruction analysis. Otherwise
    prefer non-splitting choices when splitting alternatives exist; return no
-   preference if neither condition applies. Higher-priority integration remains
-   pending. This supersedes the earlier discretionary unsafe-pair splitting text.
+   preference if neither condition applies. This supersedes the earlier discretionary unsafe-pair splitting text.
 
 8. **Ordinary advancement.** With equally safe options and no higher benefit,
    advance trailing shared-track pieces toward the leaders. If the only choices
@@ -98,11 +97,17 @@ How to choose between partial interventions against multiple threats remains ope
     the moves, use a seeded random tie-break. Do not deliberately keep pieces
     unfinished merely to offer more finishing numbers.
 
+## Settled December 12
+
+- **Capture versus deployment:** when both are available, capture only if the
+  captured piece is at relative 27 or higher (a major setback); otherwise deploy.
+- Rules 1-8 are combined in `PersonalAgent.choose_move` ("Personal Agent v1"). Its
+  order is listed in Project_Map.md, section 3. Rules 9 and 10 are not implemented.
+
 ## Still to settle together
 
 Do not silently invent priorities or weights for these cases:
 
-- Valuable capture versus deployment when both are available.
 - Urgency beyond the agreed single-roll winning-threat model, and partial
   intervention when multiple immediate winning threats cannot all be removed.
 - Partial safety improvement: fewer threats, but not complete safety.

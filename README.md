@@ -1,42 +1,61 @@
 # Ludo RL
 
-A senior CS project building a reproducible Ludo simulator and reinforcement learning research platform.
+A senior CS research project: a reproducible Ludo simulator, hand-designed agents, and
+(next) reinforcement learning experiments.
 
 ## Research goal
 
-Investigate how training opponents and reward design affect four-player PPO agents' learning speed, performance against unfamiliar opponents, and behavior. The question is provisional; novelty and paper compatibility still need verification.
+Investigate how training opponents and reward design affect four-player PPO agents'
+learning speed, performance against unfamiliar opponents, and behavior. The question is
+provisional; novelty and paper compatibility still need verification.
 
-## Current progress
+## Results so far
 
-- Two-/four-player games with movement, captures, safe squares, blockades, turn sequencing, and first-winner termination.
-- Seeded random agents and terminal play against three random opponents.
-- Batch runs, JSONL results, summaries, and resumable experiments without duplicate games.
-- Agent snapshots, invalid-choice recovery, and saved-result validation.
-- Optional saved gameplay traces and automated transition checks.
+Win rate of one agent against three opponents, 400 games each (25% = equal strength):
 
-Working engine v1: 74 automated tests, seeded-game checks, a bounded rule-coverage review, and selected trace-event walkthroughs. Full manual human-play review and persistent interface tests remain pending; verification is not exhaustive. Heuristic opponents, the RL interface, PPO/self-play, and research experiments are not implemented.
+| Agent | Opponents | Win rate | 95% CI |
+|---|---|---|---|
+| Personal Agent v1 | Random | 60.8% | 56-65% |
+| Personal Agent v1 | Simple heuristic | 45.5% | 41-50% |
+| Simple heuristic | Random | 37.8% | 33-43% |
+
+Details, limits and validation: [Docs/Findings.md](Docs/Findings.md).
 
 ## Run
 
-Python 3.10+; no third-party packages currently required. From `Environment and Implementation/`:
+Python standard library only; tested with Python 3.13. From this folder:
 
 ```bash
-python3 human_play.py                         # Play as red; q quits at your prompt
-python3 run_game.py                           # One random-agent game
+python3 human_play.py                         # Play as Red against three random agents
+python3 run_game.py                           # One game with four random agents
+python3 evaluate_personal.py                  # Official experiments (finished ones just reprint)
 python3 Check.py                              # Short capture demo
-python3 -m unittest discover -s Tests -q      # All 74 tests, including foundations
+python3 -m unittest discover -s Tests -q      # All tests
 ```
 
-## Read next
+## Folders
 
-- [Project_Map.md](Project_Map.md): files and connections.
-- [Code_Walkthrough.md](Code_Walkthrough.md): how the current code works.
-- [Rules.md](Rules.md): our specific Ludo variant and research implications.
-- [Infrastructure_Progress.md](Infrastructure_Progress.md): tasks and verification status.
-- [Research_Progress.md](Research_Progress.md): literature and candidate questions.
+| Folder | Contents |
+|---|---|
+| `Game/` | The referee: board, rules, dice, engine, traces |
+| `Agents/` | `random_agent.py`, `simple_agent.py`, `AGB.py` (Personal Agent v1) |
+| `Experiments/` | Running, saving, resuming and summarizing many games |
+| `Tests/` | Regression tests and the sampled legal-move audit |
+| `Results/` | Saved games. Never overwrite |
+| `Review_Evidence/` | Saved audit reports. Never overwrite |
+| `Docs/` | All project documents |
 
-Development proceeds in small, explained, and tested steps.
+## Documents
 
-## Source versus output
+| Document | Read it for |
+|---|---|
+| [Findings](Docs/Findings.md) | Official, validated results only |
+| [Project_Map](Docs/Project_Map.md) | How the code fits together, step by step |
+| [Rules](Docs/Rules.md) | The exact Ludo variant used here |
+| [Personal_Agent_Design](Docs/Personal_Agent_Design.md) | The strategy behind Personal Agent v1 |
+| [Research_Progress](Docs/Research_Progress.md) | Literature, research question, experiment design |
+| [Infrastructure_Progress](Docs/Infrastructure_Progress.md) | Log of completed tasks |
+| [Archive](Docs/Archive/) | Old documents kept for history |
 
-`Game/`, `Agents/`, and `Experiments/` contain implementation code. `Tests/` contains verification code. `Results/` contains saved outputs, including the sample audit trace; these are not needed to import the engine. Existing records are retained, and older schemas are not silently migrated.
+Not built yet: the RL environment, PPO training, self-play, and the 2x2 research
+experiments.

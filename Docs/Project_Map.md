@@ -1,6 +1,6 @@
 # Ludo RL | How the project fits together
 
-December 13, 2026 · Matches commit `d9dbef9` (Task 61 complete: agents are selectable per seat, results record the lineup, summaries count wins by agent).
+December 16, 2026 · Covers the code through Task 63: three agent types (random, simple, personal), experiments with rotated lineups, and the official evaluation script.
 
 **How to use this map.** Go one section at a time. For each diagram, read the numbered arrows in the table below it, open the function it names, and find the line that does it. Answer the **Check yourself** questions *before* opening the hidden answers.
 
@@ -30,7 +30,7 @@ Four layers. Each one only talks to the layer below it.
 |---|---|---|
 | A | Decide which games to play, with which agents in which seats, and resume safely | `run_experiment`, `game_setup` |
 | B | Run the game loop for one game and count turns, moves and errors | `run_game`, `play_agent_roll` |
-| C | Pick one move from a list of legal moves | `RandomAgent.choose_move`, `PersonalAgent.choose_move` |
+| C | Pick one move from a list of legal moves | `choose_move` in `RandomAgent`, `SimpleAgent` and `PersonalAgent` |
 | D | Know the board, decide legality, move pieces and capture | `models.py`, `rules.py`, `engine.py` |
 | E | Turn the finished game into a record, save it, load it back, summarize | `GameResult`, `results_io.py`, `summarize_results` |
 
@@ -38,7 +38,7 @@ Four layers. Each one only talks to the layer below it.
 
 ## 1. One game
 
-Open [run_game.py](run_game.py) and find `run_game`. Running `python3 run_game.py` plays one game with four random agents and prints one line (`Winner: 0 | Turns: 505 | Moves: 512` for seed 0). [human_play.py](human_play.py) runs its own loop with the same engine, with you choosing Red's moves.
+Open [run_game.py](../run_game.py) and find `run_game`. Running `python3 run_game.py` plays one game with four random agents and prints one line (`Winner: 0 | Turns: 505 | Moves: 512` for seed 0). [human_play.py](../human_play.py) runs its own loop with the same engine, with you choosing Red's moves.
 
 ### 1a. Setup (before the first roll)
 
@@ -48,7 +48,7 @@ Open [run_game.py](run_game.py) and find `run_game`. Running `python3 run_game.p
 | S2 | `initial_state(num_players)` | Builds a `GameState`: players 0..n-1, each with four pieces at position 0 (the yard). No rolls are pending. |
 | S3 | `state.current_player_index = starting_player_index` | Chooses who rolls first. This is a **seat index**, not a color name. |
 | S4 | `Dice(seed)` | A private random generator. The same seed gives the same dice sequence, so a game can be replayed exactly. |
-| S5 | `make_agent(agent_types[index], seed + 1 + player_id)` | Builds one agent per seat ("random" → `RandomAgent`, "personal" → `PersonalAgent`) and stores it in `agents[player_id]`. Each agent gets its own seed, so its choices are repeatable too. |
+| S5 | `make_agent(agent_types[index], seed + 1 + player_id)` | Builds one agent per seat ("random" → `RandomAgent`, "simple" → `SimpleAgent`, "personal" → `PersonalAgent`) and stores it in `agents[player_id]`. Each agent gets its own seed, so its choices are repeatable too. |
 | S6 | `GameResult(...)` | Creates the record with all counters at 0 and `agent_types` copied in. |
 | S7 | `if trace is not None` | Optionally writes a `start` event (trace version 2) with the seed, lineup and starting board. |
 
@@ -111,8 +111,8 @@ That's **one turn, two moves**.
 ## 2. Inside one move: legality and mutation
 
 Two different questions, answered in two different files:
-- **"Is this move allowed?"** → [Game/rules.py](Game/rules.py), `legal_moves`. It only **looks**; it changes nothing.
-- **"Make it happen."** → [Game/engine.py](Game/engine.py), `apply_move`. It **changes** piece positions.
+- **"Is this move allowed?"** → [Game/rules.py](../Game/rules.py), `legal_moves`. It only **looks**; it changes nothing.
+- **"Make it happen."** → [Game/engine.py](../Game/engine.py), `apply_move`. It **changes** piece positions.
 
 **Positions are relative progress**, not board squares: 0 = yard, 1–51 = shared track, 52–56 = private home lane, 57 = finished. To compare two players, convert with `to_absolute(color, position)`, which gives the shared square 1–52 (or `None` in the yard, home lane or finish). Red starts at square 1, Green 14, Yellow 27, Blue 40. Safe squares: 1, 9, 14, 22, 27, 35, 40, 48.
 
@@ -151,7 +151,7 @@ flowchart TD
 
 ### A capture you can reproduce
 
-Run `python3 Check.py`. [Check.py](Check.py) sets up a board and plays one move directly, without an agent.
+Run `python3 Check.py`. [Check.py](../Check.py) sets up a board and plays one move directly, without an agent.
 
 | Piece | Relative before | Shared square before | Relative after |
 |---|---:|---:|---:|
@@ -174,7 +174,7 @@ Red rolls 2. Green's relative 3 is shared square 14 + 3 − 1 = **16**. Red's si
 
 ## 3. One decision: the agents
 
-In [run_game.py](run_game.py), `play_agent_roll` passes copies to the agent. Every agent has the same method, `choose_move(state, moves)`, and returns one `Move` from `moves`, such as `Move(0, (2,))` for Red's piece 2.
+In [run_game.py](../run_game.py), `play_agent_roll` passes copies to the agent. Every agent has the same method, `choose_move(state, moves)`, and returns one `Move` from `moves`, such as `Move(0, (2,))` for Red's piece 2.
 
 ```mermaid
 flowchart TD
@@ -213,6 +213,8 @@ flowchart TD
 
 These ten **calls** implement your strategy Rules 1–8. [Personal_Agent_Design.md](Personal_Agent_Design.md) describes the strategy and why. Whole-turn planning (Rule 9) and finishing priorities (Rule 10) are future work.
 
+**The simple agent.** `SimpleAgent` in [simple_agent.py](../Agents/simple_agent.py) is the baseline opponent: capture if any move captures (safe or not), otherwise move the most advanced piece that can move, with seeded random tie-breaks. It borrows `capture_moves` from a `PersonalAgent` but never uses its priorities. It isn't drawn in the flowchart; it goes from `make_agent` straight to one move, like `RandomAgent`.
+
 **Why does the agent also call the engine?** To ask "what if?" without touching the real game. `simulate_move` makes a `deepcopy`, plays the move on the copy with `play_turn` and returns the copy. `capture_threats` tries every opponent roll 1–6 on such a copy to see whether a piece could be captured. Watch out: `play_turn` on the copy may move to the next seat, so checks after a simulation must pass the **original** player's ID explicitly. The runner applies only the final choice to the real state.
 
 <details><summary>Check yourself (section 3)</summary>
@@ -229,7 +231,7 @@ These ten **calls** implement your strategy Rules 1–8. [Personal_Agent_Design.
 
 ## 4. Many games: experiments
 
-Start with `run_experiment` in [Experiments/batch.py](Experiments/batch.py). It plays games numbered 0 to `target_games - 1`, saves each one as it finishes, and can **stop and resume**.
+Start with `run_experiment` in [Experiments/batch.py](../Experiments/batch.py). It plays games numbered 0 to `target_games - 1`, saves each one as it finishes, and can **stop and resume**.
 
 ```mermaid
 flowchart TD
@@ -294,7 +296,7 @@ Every seat-and-starter combination appears once in 16 games, so going first (or 
 
 ## 5. Files on disk: saving, loading, traces
 
-**How does a Python object get into a file and back?** Open [Experiments/results_io.py](Experiments/results_io.py) and follow one game.
+**How does a Python object get into a file and back?** Open [Experiments/results_io.py](../Experiments/results_io.py) and follow one game.
 
 ```text
 WRITE   GameResult → validate_results → asdict → json.dumps → open(path, "a") → one line
@@ -327,7 +329,7 @@ One saved line looks like this (game 1 of a run with `base_seed=1000`; the count
 |---|---|---|
 | `config.json` | `prepare_run` | The settings of one experiment (one object) |
 | `games.jsonl` | `save_result` | One line per **game**: the outcome and counters |
-| a trace `.jsonl` | `save_trace` in [Game/audit.py](Game/audit.py) | One line per **event inside one game**: start (with `agent_types`, trace version 2), rolls, legal choices, moves, rejections, forfeits, before/after board snapshots, end |
+| a trace `.jsonl` | `save_trace` in [Game/audit.py](../Game/audit.py) | One line per **event inside one game**: start (with `agent_types`, trace version 2), rolls, legal choices, moves, rejections, forfeits, before/after board snapshots, end |
 
 To keep a trace: `records = []`, then `run_game(seed=1, trace=records)`, then `save_trace(records, "Results/<new name>.jsonl")`. Saving refuses to overwrite. Traces help explain and check a game; they aren't proof of correctness and aren't an RL replay buffer.
 
@@ -383,14 +385,17 @@ Paths below are relative to `Environment and Implementation/`.
 | `Game/audit.py` | Board snapshots, transition records, saving traces | `snapshot_state`, `make_transition`, `save_trace` |
 | `Game/errors.py` | Invalid-move and retry-limit exceptions | `InvalidMoveError`, `AgentRetryLimitError` |
 | `Agents/random_agent.py` | Choose randomly from legal moves | `RandomAgent` |
-| [Agents/AGB.py](Agents/AGB.py) | Your personal heuristic: helpers for Rules 1–8 and the priority order | `PersonalAgent.choose_move` |
+| `Agents/simple_agent.py` | Baseline heuristic: capture if possible, else move the front piece | `SimpleAgent` |
+| [Agents/AGB.py](../Agents/AGB.py) | Your personal heuristic: helpers for Rules 1–8 and the priority order | `PersonalAgent.choose_move` |
 | `run_game.py` | One automated game: setup, roll loop, copies for agents, retries | `make_agent`, `run_game`, `play_agent_roll` |
 | `human_play.py` | You (Red) against three random agents in the terminal | |
 | `Experiments/results_io.py` | Validate, append and load game results | `save_result`, `load_results`, `validate_results` |
 | `Experiments/run_config.py` | Create or check an experiment's settings | `prepare_run` |
 | `Experiments/batch.py` | Seat rotation, resumable runs, the simple batch, summaries | `game_setup`, `run_experiment`, `run_batch`, `summarize_results` |
+| `evaluate_personal.py` | The official experiments, run one after another. Finished ones only reprint their summary | `EXPERIMENTS`, `print_summary` |
 | `Check.py` | Short capture demo only | |
 | `Tests/` | Regression tests | |
+| `Docs/` | All project documents; validated results are in [Findings.md](Findings.md) | |
 | `Results/`, `Review_Evidence/` | Saved outputs and audit evidence. Never overwrite | |
 
 ## Navigating the tests
@@ -398,10 +403,10 @@ Paths below are relative to `Environment and Implementation/`.
 | Area | Files under `Tests/` |
 |---|---|
 | Basics and game rules | `test_foundations.py`, `test_rules_validation.py`, `test_legal_moves.py`, `test_engine.py`, `test_turns.py` |
-| Agents and experiments | `test_personal_agent.py`, `test_runner.py`, `test_action_recovery.py`, `test_results_io.py`, `test_run_config.py`, `test_experiment.py` |
+| Agents and experiments | `test_personal_agent.py`, `test_simple_agent.py`, `test_runner.py`, `test_action_recovery.py`, `test_results_io.py`, `test_run_config.py`, `test_experiment.py` |
 | Audit evidence | `test_audit.py`, `test_trace.py`, and `sampled_legal_choices.py` (a separate audit, not a unit test) |
 
-Run `python3 -B -m unittest discover -s Tests -q` from this directory (117 tests on Dec 13). The [sampled audit](Review_Evidence/README.md) (`python3 -B -m Tests.sampled_legal_choices`) compares whole legal-choice sets with an independent reference over 64 games. Tests show bounded behavior, not that every game is correct or that a strategy is strong. [Rules.md](Rules.md) records the game variant and [Infrastructure_Progress.md](Infrastructure_Progress.md) records completed work.
+Run `python3 -B -m unittest discover -s Tests -q` from `Environment and Implementation/` (124 tests on Dec 16). The [sampled audit](../Review_Evidence/README.md) (`python3 -B -m Tests.sampled_legal_choices`) compares whole legal-choice sets with an independent reference over 64 games. Tests show bounded behavior, not that every game is correct or that a strategy is strong. [Rules.md](Rules.md) records the game variant and [Infrastructure_Progress.md](Infrastructure_Progress.md) records completed work.
 
 ## Where RL will fit
 

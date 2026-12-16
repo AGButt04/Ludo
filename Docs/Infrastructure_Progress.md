@@ -1,34 +1,16 @@
 # Infrastructure Progress
 
-Updated November 1, 2026. Working engine v1 and experiment infrastructure; no RL training or research findings yet. New tasks are explained in chat unless the student requests otherwise.
+Updated December 16, 2026. Log of completed, verified work. Validated research results are in [Findings.md](Findings.md), not here.
 
 ## Current status
 
-- November 13 design handoff: [Personal_Agent_Design.md](Personal_Agent_Design.md)
-  records Abdul's proposed heuristic, essential definitions, and open priority decisions.
-  Implementation details are intentionally left for discussion. This is a design
-  milestone only; no personal-agent implementation or new test results are claimed.
+- The engine plays complete two- and four-player games under [Rules.md](Rules.md), with seeded dice, optional traces and agent isolation.
+- Three agent types can sit in any seat: `"random"`, `"simple"` and `"personal"` (Personal Agent v1, [design](Personal_Agent_Design.md)).
+- Experiments resume safely, rotate seats and starting players fairly, and count wins by agent type.
+- 124 tests pass. The sampled audit matches an independent reference on 18,130 legal-choice sets. This is evidence, not exhaustive correctness.
+- Pending: a full manual play review and an import test for `human_play.py`. No RL code exists yet.
 
-- Two-/four-player random games and four-player human terminal play work under [Rules.md](Rules.md).
-- Seeded batches, summaries, config checks, resuming, result validation, and agent-state isolation are implemented.
-- Optional persistent traces record starts, rolls/cancellations, moves/passes, rejections, forfeitures, and endings. Snapshots contain relative positions; shared squares and captures can be derived from them.
-- Completed a bounded rule-coverage review and inspected four events from seed 0: capture (turn 54), safe-blockade passage (187), cancellation (45), and winning move (505).
-- Full manual human game review and persistent interface tests remain pending. This is evidence for working engine v1, not exhaustive correctness.
-
-## Verification and commands
-
-```bash
-python3 Check.py                         # Short capture demo only
-python3 run_game.py                      # One random-agent game
-python3 human_play.py                    # Human red versus three random agents
-python3 -m unittest discover -s Tests -q # All 74 tests, including foundations
-```
-
-The foundation tests formerly in `Check.py` now live in `Tests/test_foundations.py`; no checks were removed. Before cleanup there were 65 main plus nine foundation tests; now the same 74 are discovered together.
-
-Earlier audit checks covered 16 seeded games (two/four players), 3,846 moves, and selected transition properties. Trace tests check movement arithmetic, captures, continuity, counters, and turn progression without using the engine's destination helper. These do not prove every legal-choice set complete. Additional targeted tests cover friendly pairs, safe release, private home paths, and rejected actions.
-
-Cleanup verification passed: all 74 tests, the capture demo, a random-game run, and a human input/move/quit smoke check. Eight seeded games produced identical results and complete trace hashes before/after; existing result files were unchanged. No gameplay-rule changes were made.
+Run commands are in the [README](../README.md).
 
 ## Completed implementation tasks
 
@@ -74,10 +56,6 @@ Cleanup verification passed: all 74 tests, the capture demo, a random-game run, 
 ## Task 29 — Human terminal play
 
 **Status:** Implemented. Numbered choices, input retries, quit/end-of-input, random opponents, passes, and compact move/capture reports work in focused checks. Student plans to play a full game; persistent interface tests remain pending.
-
-## Next direction
-
-Finish the planned manual review and address demonstrated bugs. Next development discussion: define one simple heuristic agent and how to select opponents in the runner. After that: RL observations/actions/masks, separate rewards, PPO, then controlled experiments. No new RL/network claims yet.
 
 ## Task 33 — Personal agent: identify immediate wins
 
@@ -209,6 +187,22 @@ Finish the planned manual review and address demonstrated bugs. Next development
 ## Task 61, Part C1 — Balance agent seats and starting seats
 
 **Status:** Complete for the setup helper. `game_setup(game_id, lineup)` in `Experiments/batch.py` rotates the lineup by `game_id % n` and sets the starting seat to `(game_id // n) % n`, returning a new lineup without changing the input. With one personal agent, every agent-seat/starting-seat combination appears once per 16 games for four players (four games for two players), then repeats. `test_game_setup_rotates_agents_and_starts` verifies examples, cycle repetition, combination coverage, two-player ordering, and unchanged input. Codex independently reran all 109 tests: pass. Connecting this helper to experiment execution and saved-run compatibility is separate from C1.
+
+## Task 61, Parts C2-C3 — Record and summarize agent lineups
+
+**Status:** Complete (December 13, `d9dbef9`). `GameResult.agent_types` stores the agent type in each seat and is validated. Run configs use schema version 3 with `agent_lineup`; `run_experiment(lineup=...)` uses `game_setup` and rejects a different lineup on resume. Summaries add `wins_by_agent` and `win_rates_by_agent_seat`. 117 tests passed.
+
+## Task 62 — Simple heuristic opponent
+
+**Status:** Complete (December 16, `df6cd56`). `SimpleAgent` captures if any move captures, safe or not; otherwise it moves the most advanced movable piece. Ties are broken with its seeded generator. A win-first rule was left out: a check of all Red positions and rolls found that whenever a winning move exists it is the only legal move. Registered as `"simple"` in `make_agent`. Seven new tests; 124 pass.
+
+## Task 63 — Official evaluation
+
+**Status:** Complete (December 16, `4ab9cc5` and `0f4da95`). `evaluate_personal.py` runs a list of official 400-game experiments and reprints finished ones. Results are in [Findings.md](Findings.md).
+
+## Project cleanup
+
+**Status:** Complete (December 16). Documents moved to `Docs/`; the November 1 code walkthrough was archived because `Project_Map.md` replaced it. References, README and AGENTS.md updated. No game, agent or experiment code changed.
 
 ## Workflow
 

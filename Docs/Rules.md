@@ -1,6 +1,6 @@
 # Ludo Rules Reference
 
-Updated November 1, 2026. These rules describe our chosen variant. The engine implements the gameplay below. A bounded rule/test coverage review and selected trace-event walkthroughs are complete; full manual play review remains pending. This is not an exhaustive proof of correctness.
+Updated December 16, 2026 (rules unchanged since November 1). These rules describe our chosen variant. The engine implements the gameplay below. A bounded rule/test coverage review and selected trace-event walkthroughs are complete; full manual play review remains pending. This is not an exhaustive proof of correctness.
 
 - Keep red as shared square 1. Safe squares are `1, 9, 14, 22, 27, 35, 40, 48`. Rotating the numbering by a whole color interval preserves this set.
 - Different players may share safe squares without capture.
@@ -15,7 +15,7 @@ Updated November 1, 2026. These rules describe our chosen variant. The engine im
 - An intact pair cannot capture an opposing single piece: landing on that single on an unsafe square is illegal. Splitting the pair and moving one piece may capture the single normally.
 - Pairs may form and move in the private home path and finish together, using half an even roll and exact finishing.
 - The initial engine ends the game immediately when the first player finishes all four pieces. No further moves are allowed. Continuing for second/third/fourth-place rankings is deferred.
-- Board numbering does not decide who starts. `run_game()` accepts an explicit starting-player index; batches rotate it by game ID. Human play currently starts with red. Random starting-seat selection is not implemented.
+- Board numbering does not decide who starts. `run_game()` accepts an explicit starting-player index; experiments rotate lineups and starting seats so every combination is balanced. Human play currently starts with red. Random starting-seat selection is not implemented.
 
 - Roll the full turn sequence before choosing moves: six grants another roll regardless of available moves; stop at the first non-six or third consecutive six. Capturing or finishing grants no additional roll.
 - Three consecutive sixes cancel the entire sequence before any pieces move; pass to the next player.
@@ -28,4 +28,4 @@ Updated November 1, 2026. These rules describe our chosen variant. The engine im
 
 **Implementation boundary:** Mapping, occupancy, safety, counts, shared paths, blockade detection, single-path obstruction, single/pair destinations, landing checks, legal-move generation, applying moves/captures, and winner detection exist. The complete turn loop, random-game runner, and human terminal entry point exist. Agent choices use independent snapshots; summaries are validated on save/load and before aggregation. Persistent transition tracing, automatic checks on sampled games, and selected-event review are implemented. A full manual game review is still pending. Two-player creation currently selects red and green. `has_blockade()` rejects same-owner shared-square stacks larger than two, consistent with the agreed occupancy limit.
 
-**Research implications:** Future RL observations must include pending rolls and actions must support singles and pairs. Player IDs/colors are currently coupled. Rotating starts alone does not balance different agent types across seats. Comparisons with papers require matching rules, information, and evaluation protocols; compatibility is not established by using the name Ludo.
+**Research implications:** Future RL observations must include pending rolls and actions must support singles and pairs. Player IDs/colors are currently coupled. Rotating starts alone does not balance different agent types across seats, so `game_setup` rotates both. Comparisons with papers require matching rules, information, and evaluation protocols; compatibility is not established by using the name Ludo.

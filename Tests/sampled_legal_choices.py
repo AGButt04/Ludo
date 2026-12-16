@@ -138,7 +138,7 @@ def audit():
 
     root = Path(__file__).resolve().parents[1]
     paths = [*root.glob('Game/*.py'), *root.glob('Agents/*.py'),
-             *root.glob('Experiments/*.py'), root / 'run_game.py', root / 'Rules.md',
+             *root.glob('Experiments/*.py'), root / 'run_game.py', root / 'Docs/Rules.md',
              Path(__file__).resolve(), root / 'Tests/test_trace.py']
     return {
         'created_utc': datetime.now(timezone.utc).isoformat(),

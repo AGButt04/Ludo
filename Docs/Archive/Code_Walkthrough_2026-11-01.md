@@ -1,5 +1,7 @@
 # Ludo RL Code Walkthrough
 
+> **Archived.** Describes the project on November 1, 2026. Use [Project_Map.md](../Project_Map.md) for the current code.
+
 Updated November 1, 2026. This describes working engine v1. Bounded automated/selected-event review is complete; full manual play review remains open.
 
 ## 1. Positions and models
@@ -101,4 +103,4 @@ python3 -m unittest discover -s Tests -q  # All 74 tests
 
 Passing tests supports the tested behavior, not a proof of all possible states. Foundation checks now live in `Tests/test_foundations.py`. Full manual human-play review and persistent interface tests remain pending. Next development is a simple heuristic opponent, followed by the RL interface; rewards will remain separate from game rules.
 
-See [Rules.md](Rules.md) for the variant and [Infrastructure_Progress.md](Infrastructure_Progress.md) for task status.
+See [Rules.md](../Rules.md) for the variant and [Infrastructure_Progress.md](../Infrastructure_Progress.md) for task status.

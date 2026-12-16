@@ -8,14 +8,14 @@ The provisional research question concerns how training opponents (fixed heurist
 ## Working style
 - Explain the purpose, syntax, and one concrete Ludo example before new implementation. Keep explanations brief and beginner-friendly.
 - The student normally writes the code. Review their work, fix errors in the requested portion, run relevant checks, and explain corrections. Do not implement future tasks unless asked.
-- Group new tasks into small connected sections. As requested November 16, explain assignments in chat and log completed work in `Infrastructure_Progress.md` afterward; do not pre-log new tasks. Understanding takes priority over deadlines; the student implements the personal agent one rule at a time.
+- Group new tasks into small connected sections. As requested November 16, explain assignments in chat and log completed work in `Docs/Infrastructure_Progress.md` afterward; do not pre-log new tasks. Understanding takes priority over deadlines; the student implements the personal agent one rule at a time.
 - Mark tasks complete only after checking the code and tests. After roughly 8–10 additional completed tasks, condense their descriptions into short progress rows.
 - Preserve the student's edits. Resolve routine coding details independently; ask about unresolved game rules before implementing behavior that depends on them.
 
 ## Continuing from a fresh chat
-- Read `Infrastructure_Progress.md` for the current task and inspect the relevant code before claiming what is implemented. Files may have changed since the last progress entry.
-- Consult `Rules.md` for this project's Ludo variant and unresolved decisions; do not substitute generic Ludo rules.
-- Consult `Research_Progress.md` for research discussions and `Code_Walkthrough.md` for teaching explanations when relevant. Verify paper-specific claims against the papers.
+- Read `Docs/Infrastructure_Progress.md` for the current task and inspect the relevant code before claiming what is implemented. Files may have changed since the last progress entry.
+- Consult `Docs/Rules.md` for this project's Ludo variant and unresolved decisions; do not substitute generic Ludo rules.
+- Consult `Docs/Research_Progress.md` for research discussions and `Docs/Project_Map.md` for teaching explanations when relevant. Verify paper-specific claims against the papers.
 - Keep current status in the progress file rather than duplicating it here. Update affected documentation briefly when behavior changes.
 
 ## Design boundaries
@@ -31,6 +31,12 @@ Run commands from this directory:
 
 Keep regression tests separate from the short demonstration. Test relevant edge cases and confirm failed actions leave state unchanged. Report results concisely; distinguish tested components from the unfinished engine.
 
+## Where things go
+- The top level holds only `README.md`, this file, and scripts you run. Documents go in `Docs/`; superseded ones in `Docs/Archive/`.
+- `Docs/Findings.md` holds official, validated results only: saved data, checked, tied to a commit. No pilots or plans.
+- Official experiments are entries in `EXPERIMENTS` in `evaluate_personal.py`. Never change a finished one; use a new seed and folder. Commit code and the prediction before running, and do not edit game, agent or experiment code mid-run.
+- Never overwrite anything in `Results/` or `Review_Evidence/`.
+
 ## Current handoff
 
-Working engine v1 has persistent traces, selected-event review, and a bounded rule-coverage review. Full student manual play review and persistent interface tests remain pending; next development is a simple heuristic opponent, then RL. Preserve the student's understanding: walk through new integrations, avoid one-line task churn, and do not describe tested behavior as exhaustive correctness.
+Tasks 1-63 are done: the engine, three agent types (random, simple, personal), resumable experiments, and three official 400-game results. Next is either an ablation of Personal Agent v1's rules or a contrasting aggressive agent, then the RL interface. Full manual play review and an import test for `human_play.py` remain pending. Preserve the student's understanding: walk through new integrations, avoid one-line task churn, and do not describe tested behavior as exhaustive correctness.

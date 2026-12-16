@@ -1,6 +1,6 @@
 # Ludo RL — Research Progress
 
-Engineering status updated: November 1, 2026. Literature summaries below are retained from earlier review; this cleanup did not reverify paper claims.
+Status updated December 16, 2026. Literature summaries are from an earlier review and have not been rechecked against the PDFs.
 
 ## Project direction
 
@@ -35,7 +35,7 @@ These are findings reported in the local papers, not results we have reproduced.
 - **Candidate question:** How do these training choices work in four-player Ludo, and does their effect change with player count?
 - **Implication:** Its comparison with 2012 is not established as directly compatible: the older results involve three opponents, while this paper describes two-player experiments. Its reward comparison also does not establish how shaping interacts with self-play.
 
-Sources: [2011](../Research%20and%20Thesis/Ludo1.pdf), [2012](../Research%20and%20Thesis/Ludo2.pdf), [2023](../Research%20and%20Thesis/Incorporating_Feature_Penalty_in_Reinforcement_Learning_for_Ludo_Game.pdf), [2026](../Research%20and%20Thesis/P3-2026-issue%201-%20Edu%20Ludo.pdf).
+Sources: [2011](../../Research%20and%20Thesis/Ludo1.pdf), [2012](../../Research%20and%20Thesis/Ludo2.pdf), [2023](../../Research%20and%20Thesis/Incorporating_Feature_Penalty_in_Reinforcement_Learning_for_Ludo_Game.pdf), [2026](../../Research%20and%20Thesis/P3-2026-issue%201-%20Edu%20Ludo.pdf).
 
 # Recommended Main Question and Experiment
 > In four-player Ludo, how do training opponents and reward design independently—and interactively—affect PPO’s learning speed, performance against unfamiliar opponents, and behavior?
@@ -92,10 +92,10 @@ Keep the PPO implementation, network architecture, board representation, rules, 
 
 ## Current progress and next steps
 
-- **Built:** Working two-/four-player simulator, random agents, human terminal play, resumable experiments, validated summaries, agent-state isolation, and persistent gameplay traces.
-- **Verification:** 74 automated tests (including nine foundation checks). Earlier checks inspected 16 seeded games for selected transition properties; a bounded rule-coverage review added missing cases. Four meaningful events from one recorded game were reviewed together. These are engineering checks, not learned-agent results or exhaustive verification.
-- **Still pending:** Student's full human-play review, persistent interface tests, heuristic opponents, RL interface, PPO/self-play, and controlled research experiments. Broader novelty verification remains open.
-- **Next engineering step:** Define a simple heuristic opponent; use the existing engine and agent interface. Fix demonstrated bugs from manual review rather than expand audit infrastructure indefinitely.
+- **Built:** The simulator, human terminal play, three agent types (random, simple heuristic, Personal Agent v1), resumable experiments with balanced seats, and gameplay traces.
+- **Measured:** Three official 400-game comparisons of the hand-designed agents. See [Findings.md](Findings.md). These are not RL results.
+- **Still pending:** RL interface, PPO, self-play, and the controlled research experiments. Broader novelty verification remains open.
+- **Next step:** Find out which of Personal Agent v1's rules matter (ablation), and possibly add an aggressive agent for opponent variety. Then the RL interface.
 - **Advisor direction:** The minimum deliverable is the working research platform. Fall focuses on infrastructure; Spring is intended for experiments. The question, baselines, measurements, and optional two-player pilot still need advisor feedback.
 
-**Tentative next milestones:** November—manual review and heuristic baseline; December—RL integration/verification as time permits. These are plans, not completed work. No claim of a new algorithm or empirical RL finding is made yet.
+**Tentative milestones:** RL interface and first training in January; self-play and reward comparisons in February-March; evaluation in April. These are plans, not completed work. No claim of a new algorithm or empirical RL finding is made yet.
