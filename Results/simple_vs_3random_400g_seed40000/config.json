@@ -1,0 +1,16 @@
+{
+  "base_seed": 40000,
+  "num_players": 4,
+  "max_turns": 10000,
+  "schema_version": 3,
+  "rules_version": 1,
+  "agent_lineup": [
+    "simple",
+    "random",
+    "random",
+    "random"
+  ],
+  "starting_seat_policy": "rotate_after_agent_cycle",
+  "max_invalid_attempts": 3,
+  "invalid_action_policy": "forfeit_remaining_turn"
+}
