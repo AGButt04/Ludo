@@ -10,8 +10,12 @@ from Game.constants import TRACK_START, TRACK_END, YARD, HOME_START, FINISHED
 HALFWAY = 27
 
 class PersonalAgent:
-    def __init__(self, seed: int | None = None):
+    def __init__(self, seed: int | None = None, advance="last"):
+        if advance not in ("last", "front"):
+            raise ValueError("The advance parameter has to be either 'front' or 'last'.")
+
         self.rng = random.Random(seed)
+        self.advance = advance
 
     def choose_move(self, state, moves):
         if not moves:
@@ -500,28 +504,23 @@ class PersonalAgent:
 
         return []
 
-    # Rule-8: Advance safe trailing pieces toward the leaders.
+    # Rule-8: Among safe moves, advance the last piece (v1) or the front piece (v2).
     def trailing_piece_moves(self, state, moves):
-        safe_moves = self.safe_moves(state, moves)
         track_moves = []
-        lowest_moves = []
-        lowest_position = float("inf")
 
-        for move in safe_moves:
+        for move in self.safe_moves(state, moves):
             _, pieces = get_move_pieces(state, move)
 
             if TRACK_START <= pieces[0].position <= TRACK_END:
-                lowest_position = min(lowest_position, pieces[0].position)
                 track_moves.append((move, pieces[0].position))
 
         if not track_moves:
             return []
 
-        for move, position in track_moves:
-            if position == lowest_position:
-                lowest_moves.append(move)
+        positions = [position for _, position in track_moves]
+        target = min(positions) if self.advance == "last" else max(positions)
 
-        return lowest_moves
+        return [move for move, position in track_moves if position == target]
 
     # If every move leaves a threatened piece threatened, advance the most progressed.
     def threatened_advancement(self, state, moves):

@@ -15,10 +15,12 @@ def make_agent(agent_type, seed):
         return RandomAgent(seed)
     if agent_type == "personal":
         return PersonalAgent(seed)
+    if agent_type == "personal_v2":
+        return PersonalAgent(seed, advance="front")
     if agent_type == "simple":
         return SimpleAgent(seed)
 
-    raise ValueError('Agent type must be either "random", "personal", or "simple".')
+    raise ValueError('Agent type must be either "random", "personal", "personal_v2", or "simple".')
 
 def run_game(num_players=4, seed=0, max_turns=10000, starting_player_index = 0, trace=None, agent_types=None) -> GameResult:
     if agent_types is None:

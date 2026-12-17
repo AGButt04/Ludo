@@ -5,6 +5,7 @@ from copy import deepcopy
 from Agents.AGB import PersonalAgent
 from Game.models import initial_state, Move
 from Game.rules import legal_moves
+from run_game import make_agent
 
 
 class PersonalAgentChecks(unittest.TestCase):
@@ -625,6 +626,38 @@ class PersonalAgentChecks(unittest.TestCase):
                 self.assertEqual(moves, original_moves)
 
         self.assertEqual(PersonalAgent().blockade_preference(initial_state(4), []), [])
+
+    def test_advance_setting_chooses_last_or_front_piece(self):
+        cases = (
+            ("front piece", [(0, 0, 10), (0, 1, 30)], 3, [(0,)], [(1,)]),
+            ("order does not matter", [(0, 0, 30), (0, 1, 10)], 3, [(1,)], [(0,)]),
+            ("front move exposed", [(0, 0, 5), (0, 1, 30), (1, 0, 16)], 2, [(0,)], [(0,)]),
+            ("tied pair", [(0, 0, 5), (0, 1, 5)], 2, [(0,), (1,), (0, 1)], [(0,), (1,), (0, 1)]),
+            ("nothing on track", [(0, 0, 53)], 2, [], []),
+        )
+        for name, placements, roll, last, front in cases:
+            with self.subTest(case=name):
+                state = initial_state(4)
+                state.dice_roll = roll
+                for player_id, piece_id, position in placements:
+                    state.players[player_id].pieces[piece_id].position = position
+                moves = legal_moves(state, roll)
+                before = deepcopy(state)
+                for agent, expected in (
+                    (PersonalAgent(), last),
+                    (PersonalAgent(advance="last"), last),
+                    (PersonalAgent(advance="front"), front),
+                ):
+                    result = agent.trailing_piece_moves(state, moves)
+                    self.assertEqual([move.piece_ids for move in result], expected)
+                self.assertEqual(state, before)
+
+    def test_agent_versions_and_invalid_advance(self):
+        self.assertEqual(make_agent("personal", 1).advance, "last")
+        self.assertEqual(make_agent("personal_v2", 1).advance, "front")
+        for invalid in ("frnt", "Front", "", None):
+            with self.subTest(advance=invalid), self.assertRaises(ValueError):
+                PersonalAgent(1, advance=invalid)
 
     def test_trailing_piece_moves(self):
         # Among safe moves starting on the shared track, keep those moving the furthest-behind piece.
