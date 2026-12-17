@@ -21,24 +21,6 @@ EXPERIMENTS = [
         "base_seed": 40000,
         "run_dir": "Results/simple_vs_3random_400g_seed40000",
     },
-    {
-        "name": "Mixed agent vs three random agents",
-        "lineup": ["mixed", "random", "random", "random"],
-        "base_seed": 50000,
-        "run_dir": "Results/mixed_vs_3random_400g_seed50000",
-    },
-    {
-        "name": "Mixed agent vs three simple agents",
-        "lineup": ["mixed", "simple", "simple", "simple"],
-        "base_seed": 60000,
-        "run_dir": "Results/mixed_vs_3simple_400g_seed60000",
-    },
-    {
-        "name": "Personal Agent v1 vs three mixed agents",
-        "lineup": ["personal", "mixed", "mixed", "mixed"],
-        "base_seed": 80000,
-        "run_dir": "Results/personal_v1_vs_3mixed_400g_seed80000",
-    },
 ]
 
 

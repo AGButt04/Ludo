@@ -9,7 +9,6 @@ from Game.audit import snapshot_state, make_transition
 from dataclasses import asdict
 from Agents.AGB import PersonalAgent
 from Agents.simple_agent import SimpleAgent
-from Agents.mixed_agent import MixedAgent
 
 def make_agent(agent_type, seed):
     if agent_type == "random":
@@ -18,10 +17,8 @@ def make_agent(agent_type, seed):
         return PersonalAgent(seed)
     if agent_type == "simple":
         return SimpleAgent(seed)
-    if agent_type == "mixed":
-        return MixedAgent(seed)
 
-    raise ValueError('Agent type must be either "random", "personal", "simple", or "mixed".')
+    raise ValueError('Agent type must be either "random", "personal", or "simple".')
 
 def run_game(num_players=4, seed=0, max_turns=10000, starting_player_index = 0, trace=None, agent_types=None) -> GameResult:
     if agent_types is None:

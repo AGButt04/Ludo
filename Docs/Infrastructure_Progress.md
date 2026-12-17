@@ -204,6 +204,10 @@ Run commands are in the [README](../README.md).
 
 **Status:** Complete (December 16). Documents moved to `Docs/`; the November 1 code walkthrough was archived because `Project_Map.md` replaced it. References, README and AGENTS.md updated. No game, agent or experiment code changed.
 
+## Mixed agent — tried and removed
+
+**Status:** Removed December 17. `MixedAgent` (Simple plus one defense rule) was built and evaluated at `8da77bb`, then dropped: the rule changed only 22 of 25,714 decisions against Simple, so it was not a distinct opponent. Hunter and Guardian are planned instead.
+
 ## Workflow
 
 Explain → student implements → review/fix → test. Keep chunks understandable, preserve the student's code ownership, and avoid repeating demo edits or adding speculative infrastructure. The user authorized this cleanup; useful tests and existing results are retained.
