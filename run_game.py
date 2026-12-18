@@ -10,6 +10,7 @@ from dataclasses import asdict
 from Agents.AGB import PersonalAgent
 from Agents.simple_agent import SimpleAgent
 from Agents.hunter_agent import HunterAgent
+from Agents.guardian_agent import GuardianAgent
 
 def make_agent(agent_type, seed):
     if agent_type == "random":
@@ -22,8 +23,10 @@ def make_agent(agent_type, seed):
         return SimpleAgent(seed)
     if agent_type == "hunter":
         return HunterAgent(seed)
+    if agent_type == "guardian":
+        return GuardianAgent(seed)
 
-    raise ValueError('Agent type must be either "random", "personal", "personal_v2", "simple", or "hunter".')
+    raise ValueError('Agent type must be either "random", "personal", "personal_v2", "simple", "hunter", or "guardian".')
 
 def run_game(num_players=4, seed=0, max_turns=10000, starting_player_index = 0, trace=None, agent_types=None) -> GameResult:
     if agent_types is None:
