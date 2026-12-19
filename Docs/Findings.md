@@ -13,10 +13,14 @@ a commit.
 | 5 | Is Guardian a stronger opponent than Simple, measured against random? | Yes: 52.0% vs 37.8% | Dec 19, 2026 |
 | 6 | Does Personal Agent v2 improve on v1 against random? | Not shown: 65.0% vs 60.8% | Dec 19, 2026 |
 | 7 | Does Personal Agent v2 improve on v1 against simple? | Yes: 53.5% vs 45.5% | Dec 19, 2026 |
+| 8 | Does Personal Agent v2 beat three Hunters? | Yes: 36.0% vs 25% | Dec 19, 2026 |
+| 9 | Does Personal Agent v2 beat three Guardians? | No advantage found: 25.0% vs 25% | Dec 19, 2026 |
+| 10 | Who wins when v2, Hunter, Guardian and Simple share a table? | v2: 38.8%; next is Hunter, 24.5% | Dec 19, 2026 |
 
 **Together:** every heuristic beats random play. Personal Agent v1's hand-designed rules
 add strength beyond "capture if possible, otherwise move the front piece", and v2's
-front-piece change improves its result against Simple.
+front-piece change improves its result against Simple. v2 wins a mixed table clearly but has
+no advantage over three Guardians, so an agent's win rate depends on who it plays.
 
 ## Experiment 1: Personal Agent v1 vs three random agents
 
@@ -183,6 +187,72 @@ paired.
 | Data | `Results/hunter_vs_3random_400g_seed110000/`, `Results/guardian_vs_3random_400g_seed120000/`, `Results/personal_v2_vs_3random_400g_seed130000/`, `Results/personal_v2_vs_3simple_400g_seed140000/` |
 
 The four experiments ran at the same time in separate processes, using the settings listed
+in `evaluate_personal.py`. In each, all 400 records are present with the expected seeds,
+seats and starting players; 0 illegal choices, 0 forfeited turns; 8 games replayed from
+their seeds and matched exactly.
+
+## Experiments 8 and 9: Personal Agent v2 vs three Hunters and three Guardians
+
+**Question:** Is v2 stronger than the two strongest training opponents?
+
+**Expected, from unofficial tests on other seeds (committed before the run):** 40% vs
+Hunters, 27% vs Guardians.
+
+| Opponents | v2 wins in 400 | v2 win rate | 95% CI (Wilson) | Opponent win rate per seat |
+|---|---|---|---|---|
+| 3 Hunters | 144 | **36.0%** | 31.4-40.8% | 21.3% |
+| 3 Guardians | 100 | **25.0%** | 21.0-29.5% | 25.0% |
+
+- v2 wins by seat (100 games each): vs Hunters 42, 34, 35, 33; vs Guardians 27, 23, 23, 27.
+- Average game: vs Hunters 471 turns, 474 moves; vs Guardians 297 turns, 305 moves.
+- In the Hunter games, all agents' wins by seat were 121, 106, 97, 76 (about 100 each
+  expected). This may be chance and was not investigated. v2 held every seat equally often.
+
+**Supported claim:** v2 is stronger than Hunter at a table of three Hunters. No advantage
+over three Guardians was found.
+
+**Not shown:** that v2 and Guardian are exactly equal (the interval allows a few points
+either way), or why Guardian holds v2 level.
+
+## Experiment 10: Personal Agent v2, Hunter, Guardian and Simple together
+
+**Question:** Which agent wins most when all four play each other?
+
+**Expected:** none recorded; this table had not been tested before.
+
+| Agent | Wins in 400 | Win rate | 95% CI (Wilson) |
+|---|---|---|---|
+| Personal Agent v2 | 155 | **38.8%** | 34.1-43.6% |
+| Hunter | 98 | 24.5% | 20.5-28.9% |
+| Guardian | 84 | 21.0% | 17.3-25.3% |
+| Simple | 63 | 15.8% | 12.5-19.6% |
+
+- v2 won more than Hunter by 14.3 points (95% CI 6.6 to 21.9), Guardian by 17.8 (10.4 to
+  25.1) and Simple by 23.0 (16.1 to 29.9). Hunter won 8.8 more than Simple (2.6 to 14.9).
+- Not separated: Hunter and Guardian (3.5, -3.1 to 10.1); Guardian and Simple (5.2, -0.7 to
+  11.2).
+- Average game: 344 turns, 337 moves.
+
+**Supported claim:** v2 is the strongest agent at this mixed table.
+
+**Not shown:** the same ranking at other tables. Against three Guardians (experiment 9) v2
+had no advantage.
+
+**Limit:** every agent held every seat and start equally often, but the turn order was
+always v2, Hunter, Guardian, Simple. Effects of who sits next to whom were not tested.
+
+## Setup and validation for experiments 8 to 10
+
+| Item | Value |
+|---|---|
+| Games | 400 each, no cutoffs (limit 10,000 turns) |
+| Seeds | 8: 150000-150399. 9: 160000-160399. 10: 170000-170399 |
+| Balance | Each of the 16 seat/starting-player combinations played 25 times |
+| Rules | `Rules.md`, rules version 1 |
+| Code and settings | commit `33f9c64`, `evaluate_personal.py` |
+| Data | `Results/personal_v2_vs_3hunter_400g_seed150000/`, `Results/personal_v2_vs_3guardian_400g_seed160000/`, `Results/v2_hunter_guardian_simple_400g_seed170000/` |
+
+The three experiments ran at the same time in separate processes, using the settings listed
 in `evaluate_personal.py`. In each, all 400 records are present with the expected seeds,
 seats and starting players; 0 illegal choices, 0 forfeited turns; 8 games replayed from
 their seeds and matched exactly.

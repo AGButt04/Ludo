@@ -19,9 +19,14 @@ Win rate of one agent against three opponents, 400 games each (25% = equal stren
 | Personal Agent v1 | Simple heuristic | 45.5% | 41-50% |
 | Personal Agent v2 | Random | 65.0% | 60-70% |
 | Personal Agent v2 | Simple heuristic | 53.5% | 49-58% |
+| Personal Agent v2 | Hunter | 36.0% | 31-41% |
+| Personal Agent v2 | Guardian | 25.0% | 21-30% |
 | Hunter | Random | 55.8% | 51-61% |
 | Guardian | Random | 52.0% | 47-57% |
 | Simple heuristic | Random | 37.8% | 33-43% |
+
+With all four at one table (400 games): Personal Agent v2 38.8%, Hunter 24.5%, Guardian
+21.0%, Simple 15.8%.
 
 Details, limits and validation: [Docs/Findings.md](Docs/Findings.md).
 
