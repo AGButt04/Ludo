@@ -206,7 +206,11 @@ Run commands are in the [README](../README.md).
 
 ## Mixed agent — tried and removed
 
-**Status:** Removed December 17. `MixedAgent` (Simple plus one defense rule) was built and evaluated at `8da77bb`, then dropped: the rule changed only 22 of 25,714 decisions against Simple, so it was not a distinct opponent. Hunter and Guardian are planned instead.
+**Status:** Removed December 17. `MixedAgent` (Simple plus one defense rule) was built and evaluated at `8da77bb`, then dropped: the rule changed only 22 of 25,714 decisions against Simple, so it was not a distinct opponent. Hunter and Guardian replaced it.
+
+## Personal Agent v2, Hunter and Guardian
+
+**Status:** Complete (December 18-19). `PersonalAgent(advance="front")` is registered as `"personal_v2"` (`f173276`); v1 is unchanged. `HunterAgent` (`3c56b19`) and `GuardianAgent` (`45c89a0`) are registered as `"hunter"` and `"guardian"`. Rules used by more than one agent live in `Agents/helpers.py` (`c09b574`). 141 tests pass. Official results for experiments 4-7 are in [Findings.md](Findings.md).
 
 ## Workflow
 

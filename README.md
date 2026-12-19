@@ -17,6 +17,10 @@ Win rate of one agent against three opponents, 400 games each (25% = equal stren
 |---|---|---|---|
 | Personal Agent v1 | Random | 60.8% | 56-65% |
 | Personal Agent v1 | Simple heuristic | 45.5% | 41-50% |
+| Personal Agent v2 | Random | 65.0% | 60-70% |
+| Personal Agent v2 | Simple heuristic | 53.5% | 49-58% |
+| Hunter | Random | 55.8% | 51-61% |
+| Guardian | Random | 52.0% | 47-57% |
 | Simple heuristic | Random | 37.8% | 33-43% |
 
 Details, limits and validation: [Docs/Findings.md](Docs/Findings.md).
@@ -38,7 +42,7 @@ python3 -m unittest discover -s Tests -q      # All tests
 | Folder | Contents |
 |---|---|
 | `Game/` | The referee: board, rules, dice, engine, traces |
-| `Agents/` | `random_agent.py`, `simple_agent.py`, `AGB.py` (Personal Agent v1) |
+| `Agents/` | `random_agent.py`, `simple_agent.py`, `hunter_agent.py`, `guardian_agent.py`, `AGB.py` (Personal Agent v1 and v2), `helpers.py` (shared rules) |
 | `Experiments/` | Running, saving, resuming and summarizing many games |
 | `Tests/` | Regression tests and the sampled legal-move audit |
 | `Results/` | Saved games. Never overwrite |

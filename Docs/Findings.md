@@ -9,9 +9,14 @@ a commit.
 | 1 | Does Personal Agent v1 beat random play? | Yes: 60.8% wins vs 25% at equal strength | Dec 16, 2026 |
 | 2 | Does Personal Agent v1 beat a simple capture-first heuristic? | Yes: 45.5% vs 25% | Dec 16, 2026 |
 | 3 | Is the simple heuristic better than random? | Yes: 37.8% vs 25% | Dec 16, 2026 |
+| 4 | Is Hunter a stronger opponent than Simple, measured against random? | Yes: 55.8% vs 37.8% | Dec 19, 2026 |
+| 5 | Is Guardian a stronger opponent than Simple, measured against random? | Yes: 52.0% vs 37.8% | Dec 19, 2026 |
+| 6 | Does Personal Agent v2 improve on v1 against random? | Not shown: 65.0% vs 60.8% | Dec 19, 2026 |
+| 7 | Does Personal Agent v2 improve on v1 against simple? | Yes: 53.5% vs 45.5% | Dec 19, 2026 |
 
-**Together:** Personal Agent v1 > simple heuristic > random. The eight hand-designed
-rules add strength beyond "capture if possible, otherwise move the front piece".
+**Together:** every heuristic beats random play. Personal Agent v1's hand-designed rules
+add strength beyond "capture if possible, otherwise move the front piece", and v2's
+front-piece change improves its result against Simple.
 
 ## Experiment 1: Personal Agent v1 vs three random agents
 
@@ -115,6 +120,72 @@ than Personal Agent v1.
 In each experiment, all 400 records are present with the expected seeds, seats and
 starting players; 0 illegal choices, 0 forfeited turns; 8 games replayed from their
 seeds and matched exactly.
+
+## Experiments 4 and 5: Hunter and Guardian vs three random agents
+
+**Question:** Are the two new training opponents stronger than `SimpleAgent`, measured
+against the same random opponents?
+
+- **Hunter:** capture, else release a piece, else land 1-6 squares behind the most
+  capturable enemies, else move the front piece.
+- **Guardian:** save a piece in danger, else release a piece, else move to shelter (home
+  lane, safe square or own piece), else move the front piece. Never looks for captures.
+
+**Expected, from unofficial tests on other seeds (committed before the run):** Hunter 56%,
+Guardian 53%.
+
+| Agent | Wins in 400 | Win rate | 95% CI (Wilson) | Difference from Simple's 37.8% (95% CI) |
+|---|---|---|---|---|
+| Hunter | 223 | **55.8%** | 50.9-60.5% | +18.0 points (11.2 to 24.8) |
+| Guardian | 208 | **52.0%** | 47.1-56.9% | +14.3 points (7.4 to 21.1) |
+
+- Wins by seat (100 games each): Hunter 54, 58, 55, 56; Guardian 43, 50, 54, 61.
+- Average game: Hunter 373 turns, 374 moves; Guardian 313 turns, 319 moves.
+
+**Supported claim:** Hunter and Guardian each do clearly better than Simple against random
+opponents.
+
+**Not shown:** which of the two is stronger (their intervals overlap and they were not
+tested against each other), or how they do against better opponents.
+
+## Experiments 6 and 7: Personal Agent v2
+
+**Question:** Does advancing the front piece instead of the last piece improve the
+personal agent? v2 differs from v1 only in that choice among safe moves.
+
+**Expected, from unofficial tests on other seeds (committed before the run):** 67% vs
+random, 58% vs simple.
+
+| Opponents | Wins in 400 | v2 win rate | 95% CI (Wilson) | v1 | Difference (95% CI) |
+|---|---|---|---|---|---|
+| 3 random | 260 | **65.0%** | 60.2-69.5% | 60.8% | +4.2 points (-2.4 to 10.9) |
+| 3 simple | 214 | **53.5%** | 48.6-58.3% | 45.5% | +8.0 points (1.1 to 14.9) |
+
+- Wins by seat (100 games each): vs random 67, 67, 61, 65; vs simple 46, 59, 55, 54.
+- Average game: vs random 333 turns, 338 moves; vs simple 308 turns, 277 moves.
+
+**Supported claim:** v2 does better than v1 against three simple agents, though the size of
+the gain is uncertain.
+
+**Not shown:** an improvement against random opponents (the interval includes zero), or
+against any other opponent. v1 and v2 played different seeds, so the comparisons are not
+paired.
+
+## Setup and validation for experiments 4 to 7
+
+| Item | Value |
+|---|---|
+| Games | 400 each, no cutoffs (limit 10,000 turns) |
+| Seeds | 4: 110000-110399. 5: 120000-120399. 6: 130000-130399. 7: 140000-140399 |
+| Balance | Each of the 16 seat/starting-player combinations played 25 times |
+| Rules | `Rules.md`, rules version 1 |
+| Code and settings | commit `8d62927`, `evaluate_personal.py` |
+| Data | `Results/hunter_vs_3random_400g_seed110000/`, `Results/guardian_vs_3random_400g_seed120000/`, `Results/personal_v2_vs_3random_400g_seed130000/`, `Results/personal_v2_vs_3simple_400g_seed140000/` |
+
+The four experiments ran at the same time in separate processes, using the settings listed
+in `evaluate_personal.py`. In each, all 400 records are present with the expected seeds,
+seats and starting players; 0 illegal choices, 0 forfeited turns; 8 games replayed from
+their seeds and matched exactly.
 
 ## Methods note (all experiments)
 
