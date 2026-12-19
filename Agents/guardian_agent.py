@@ -1,6 +1,7 @@
 import random
+from Agents.helpers import front_moves, release_moves
 from Game.rules import to_absolute, is_safe_square, get_move_pieces, move_destination
-from Game.constants import YARD, TRACK_START, TRACK_END
+from Game.constants import TRACK_START, TRACK_END
 
 
 class GuardianAgent:
@@ -61,33 +62,6 @@ class GuardianAgent:
 
         return best_moves
 
-    def release(self, state, moves):
-        release_moves = []
-
-        for move in moves:
-            _, pieces = get_move_pieces(state, move)
-
-            if pieces[0].position == YARD:
-                release_moves.append(move)
-
-        return release_moves
-
-    # The moves of the most advanced piece, keeping ties.
-    def front_moves(self, state, moves):
-        best_position = -1
-        best_moves = []
-
-        for move in moves:
-            _, pieces = get_move_pieces(state, move)
-
-            if pieces[0].position > best_position:
-                best_position = pieces[0].position
-                best_moves = [move]
-            elif pieces[0].position == best_position:
-                best_moves.append(move)
-
-        return best_moves
-
     def shelter(self, state, moves):
         shelter_moves = []
         me = state.current_player()
@@ -108,7 +82,7 @@ class GuardianAgent:
             elif any(friend.position == lands for friend in me.pieces):
                 shelter_moves.append(move)
 
-        return self.front_moves(state, shelter_moves)
+        return front_moves(state, shelter_moves)
 
     def choose_move(self, state, moves):
         if not moves:
@@ -118,7 +92,7 @@ class GuardianAgent:
         if saves:
             return self.rng.choice(saves)
 
-        releases = self.release(state, moves)
+        releases = release_moves(state, moves)
         if releases:
             return self.rng.choice(releases)
 
@@ -126,4 +100,4 @@ class GuardianAgent:
         if shelters:
             return self.rng.choice(shelters)
 
-        return self.rng.choice(self.front_moves(state, moves))
+        return self.rng.choice(front_moves(state, moves))

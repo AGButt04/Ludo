@@ -1,6 +1,6 @@
 import random
 from Agents.AGB import PersonalAgent
-from Game.rules import get_move_pieces
+from Agents.helpers import front_moves
 
 class SimpleAgent:
     def __init__(self, seed=None):
@@ -16,20 +16,4 @@ class SimpleAgent:
         if capture_moves:
             return self.rng.choice(capture_moves)
 
-        most_advanced = -1
-        advanced_moves = []
-        for move in moves:
-            player, pieces = get_move_pieces(state, move)
-
-            if pieces[0].position > most_advanced:
-                most_advanced = pieces[0].position
-
-        for move in moves:
-            player, pieces = get_move_pieces(state, move)
-
-            if pieces[0].position == most_advanced:
-                advanced_moves.append(move)
-
-        return self.rng.choice(advanced_moves)
-
-
+        return self.rng.choice(front_moves(state, moves))

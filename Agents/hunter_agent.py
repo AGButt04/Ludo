@@ -1,22 +1,13 @@
 import random
+from Agents.helpers import release_moves
 from Agents.simple_agent import SimpleAgent
-from Game.rules import get_move_pieces, move_destination, to_absolute, is_safe_square, pieces_at
-from Game.constants import YARD, TRACK_START, TRACK_END
+from Game.rules import move_destination, to_absolute, is_safe_square, pieces_at
+from Game.constants import TRACK_START, TRACK_END
 
 class HunterAgent:
     def __init__(self, seed=None):
         self.rng = random.Random(seed)
         self.simple_agent = SimpleAgent(seed)
-
-    def release(self, state, moves):
-        release_moves = []
-        for move in moves:
-            _, pieces = get_move_pieces(state, move)
-
-            if pieces[0].position == YARD:
-                release_moves.append(move)
-
-        return release_moves
 
     def count_targets(self, state, position):
         if not TRACK_START <= position <= TRACK_END:
@@ -61,9 +52,9 @@ class HunterAgent:
         if capture_moves:
             return self.rng.choice(capture_moves)
 
-        release_moves = self.release(state, moves)
-        if release_moves:
-            return self.rng.choice(release_moves)
+        releases = release_moves(state, moves)
+        if releases:
+            return self.rng.choice(releases)
 
         chases = self.chase(state, moves)
         if chases:

@@ -34,17 +34,6 @@ class HunterAgentTests(unittest.TestCase):
         self.assertEqual([move.piece_ids for move in result], expected)
         self.assertEqual((state, moves), before)
 
-    def test_release(self):
-        cases = [
-            ('two in yard', (10, 30, 0, 0), 6, [(2,), (3,)]),
-            ('not a six', (10, 30, 0, 0), 3, []),
-            ('nobody in yard', (5, 10, 20, 30), 6, []),
-            ('start square full', (1, 1, 0, 0), 6, []),
-        ]
-        for name, red, roll, expected in cases:
-            with self.subTest(name):
-                self.check_helper('release', board(red, roll=roll), expected)
-
     def test_count_targets(self):
         cases = [
             ('four ahead', {1: [17]}, 13, 1),
