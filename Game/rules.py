@@ -4,10 +4,10 @@ from itertools import combinations
 
 def validate_int_range(value: int, minimum: int, maximum: int, name: str) -> None:
     """Reject non-integers (including booleans) and out-of-range values."""
-    
+
     if type(value) is not int:
         raise TypeError(f"{name} must be an integer")
-    
+
     if not minimum <= value <= maximum:
         raise ValueError(f"{name} must be between {minimum} and {maximum}")
 
@@ -16,12 +16,12 @@ def validate_roll(dice_roll: int) -> None:
 
 def validate_position(position: int) -> None:
     """Relative progress includes yard, home path, and finish."""
-    
+
     validate_int_range(position, YARD, FINISHED, "Position")
 
 def validate_square(square: int) -> None:
     """Absolute squares belong only to the shared track."""
-    
+
     validate_int_range(square, 1, TRACK_LENGTH, "Square")
 
 def validate_color(color: Color) -> None:
@@ -30,18 +30,18 @@ def validate_color(color: Color) -> None:
 
 def get_player(state: GameState, player_id: int) -> Player:
     """Find a participant by ID, regardless of seating/list order."""
-    
+
     validate_int_range(player_id, 0, 3, "Player ID")
-    
+
     for player in state.players:
         if player.player_id == player_id:
             return player
-    
+
     raise ValueError("Player is not in this game")
 
 def get_move_pieces(state: GameState, move: Move) -> tuple[Player, list[Piece]]:
     """Resolve a Move to its player and selected pieces; do not change state."""
-    
+
     if not isinstance(move, Move):
         raise TypeError("Move must be a Move")
 
@@ -54,7 +54,7 @@ def get_move_pieces(state: GameState, move: Move) -> tuple[Player, list[Piece]]:
 
     if len(selected_pieces) != len(move.piece_ids):
         raise ValueError("Not all selected pieces were found")
-    
+
     return player, selected_pieces
 
 def destination_for_roll(position: int, dice_roll: int):
@@ -78,7 +78,7 @@ def destination_for_roll(position: int, dice_roll: int):
         return new_pos if (new_pos <= FINISHED) else None
 
 def to_absolute(color: Color, position: int) -> int | None:
-    # This method converts a relative position of the 
+    # This method converts a relative position of the
     # piece progress to absolute according to the board.
 
     validate_color(color)
@@ -87,7 +87,7 @@ def to_absolute(color: Color, position: int) -> int | None:
     if position < TRACK_START or position > TRACK_END:
         # Yard, private home path, and finish have no shared-track square.
         return None
-    
+
     start = START_SQUARES[color] # We need the absolute starting point for the piece.
     # Use zero-based offsets, wrap around the track, then return a 1-based square.
     return ((start - 1 + position - 1) % TRACK_LENGTH) + 1
@@ -105,7 +105,7 @@ def pieces_at(state: GameState, square: int) -> list[Piece]:
 
             if pos == square:
                 pieces.append(piece)
-    
+
     return pieces
 
 def occupancy(state: GameState) -> dict[int, list[Piece]]:
@@ -115,10 +115,10 @@ def occupancy(state: GameState) -> dict[int, list[Piece]]:
     for player in state.players:
         for piece in player.pieces:
             square = to_absolute(player.color, piece.position)
-            
+
             if square is not None:
                 positions.setdefault(square, []).append(piece)
-    
+
     return positions
 
 def is_safe_square(square: int) -> bool:
@@ -140,18 +140,18 @@ def count_pieces_at(state: GameState, square: int, player_id: int, occupied=None
     for piece in pieces:
         if piece.player_id == player_id:
             count += 1
-    
+
     return count
- 
+
 def shared_path(color: Color, position: int, destination: int) -> list[int]:
-    # Return crossed absolute shared squares; 
+    # Return crossed absolute shared squares;
     # exclude the origin and include a shared destination.
 
-    # Validations of color, position, and destination. 
+    # Validations of color, position, and destination.
     validate_color(color)
     validate_position(position)
     validate_position(destination)
-    
+
     if position >= destination:
         # Destination must be strictly ahead in relative progress.
         raise ValueError("The position has to be less than the destination.")
@@ -165,7 +165,7 @@ def shared_path(color: Color, position: int, destination: int) -> list[int]:
         # Skip yard/home/finish positions, which have no shared-track square.
         if abs_pos is not None:
             squares.append(abs_pos)
-    
+
     return squares
 
 def has_blockade(state: GameState, square: int, player_id: int, occupied=None) -> bool:
@@ -182,7 +182,7 @@ def has_blockade(state: GameState, square: int, player_id: int, occupied=None) -
 def opponent_blockade_at(state: GameState, square: int, player_id: int, occupied=None) -> bool:
     # Check for a pair owned by anyone except player_id, even on a safe square.
 
-    get_player(state, player_id) # Validate the player. 
+    get_player(state, player_id) # Validate the player.
     validate_square(square) # Validate the square.
 
     exist = False
@@ -192,19 +192,19 @@ def opponent_blockade_at(state: GameState, square: int, player_id: int, occupied
         # Skip the specified player; check only their opponents.
         if player.player_id == player_id:
             continue
-        
+
         # Stop searching after finding an opponent's pair.
         if has_blockade(state, square, player.player_id, occupied):
             exist = True
             break
-    
+
     return exist
 
-def single_path_blocked(state: GameState, player_id: int, 
+def single_path_blocked(state: GameState, player_id: int,
                 position: int, destination: int, occupied=None) -> bool:
-    # Check whether an opposing pair blocks a single piece 
+    # Check whether an opposing pair blocks a single piece
     # on its shared path, including landing.
-    
+
     moving_player = get_player(state, player_id)
 
     squares = shared_path(moving_player.color, position, destination)
@@ -216,21 +216,21 @@ def single_path_blocked(state: GameState, player_id: int,
         # If opponent's blockade in the path, can't move, return True.
         if opponent_blockade_at(state, square, player_id, occupied):
             return True
-    
+
     return False
 
 def move_destination(state: GameState, move: Move, dice_roll: int) -> int | None:
     # Calculate the selected single/pair's relative destination without changing state.
-    
+
     validate_roll(dice_roll)
-    
-    # Get the player and its selected pieces from the move in the state. 
+
+    # Get the player and its selected pieces from the move in the state.
     player, selected_pieces = get_move_pieces(state, move)
 
     if len(selected_pieces) == 1:
-        # If there is only one piece, then we can 
+        # If there is only one piece, then we can
         # determine that using destination_for_roll method.
-        
+
         return destination_for_roll(selected_pieces[0].position, dice_roll)
     else:
         # Two pieces were selected: check only moving them together, not splitting.
@@ -240,33 +240,33 @@ def move_destination(state: GameState, move: Move, dice_roll: int) -> int | None
         # If not a pair, then return None.
         if first.position != second.position:
             return None
-        
+
         # Both share a position; pairs cannot leave the yard or move after finishing.
         if first.position in (YARD, FINISHED):
             return None
-        
+
         # If the dice is not a multiple of 2 then a blockade can't move.
         if dice_roll % 2 != 0:
             return None
-        
+
         # Else calculate the blockade's destionation and return.
         destination = first.position + dice_roll // 2
         return destination if destination <= FINISHED else None
 
 def can_land(state: GameState, move: Move, destination: int, occupied=None) -> bool:
     # Check landing occupancy; do not check the route/dice or change any pieces.
-    
+
     # We get the player's selected pieces from the move.
     player, selected_pieces = get_move_pieces(state, move)
     validate_int_range(destination, TRACK_START, FINISHED, "Destination")
-    
+
     # Finish is exempt from the two-piece limit; all four pieces may finish.
     if destination == FINISHED:
         return True
 
     if occupied is None:
         occupied = occupancy(state)
-    
+
     # We check whether we have more of our pieces on the destination square or not.
     own_count = 0
     for piece in player.pieces:
@@ -275,20 +275,20 @@ def can_land(state: GameState, move: Move, destination: int, occupied=None) -> b
         if piece.piece_id not in move.piece_ids:
             if piece.position == destination:
                 own_count += 1
-    
+
     # Reject landings that would leave more than two friendly pieces here.
     if own_count + len(selected_pieces) > 2:
         return False
-    
+
     # The private home path has no opponents, but still has the two-piece limit.
     if HOME_START <= destination <= HOME_END:
         return True
-    
+
     # We check if it is a safe square.
     square = to_absolute(player.color, destination)
     if is_safe_square(square):
         return True
-    
+
     # We also have to check for potential captures.
     pieces_at_square = occupied.get(square, [])
     opponents_at_square = []
@@ -297,15 +297,15 @@ def can_land(state: GameState, move: Move, destination: int, occupied=None) -> b
         # How many of the opponents pieces are there?
         if piece.player_id != player.player_id:
             opponents_at_square.append(piece)
-    
+
     if len(opponents_at_square) == 0:
         return True
-    
+
     # We can only go there if it's 1 for 1 or pair for pair, not else.
     return len(selected_pieces) == len(opponents_at_square)
 
 def legal_moves(state: GameState, dice_roll: int) -> list[Move]:
-    # This returns the list of legal moves a current player 
+    # This returns the list of legal moves a current player
     # can take in the current state with the roll.
 
     validate_roll(dice_roll) # Validate the roll.
@@ -317,7 +317,7 @@ def legal_moves(state: GameState, dice_roll: int) -> list[Move]:
     for piece in player.pieces:
         # First we try all the single move for all the pieces, then we will filter.
         candidates.append(Move(player.player_id, (piece.piece_id, )))
-    
+
     for first, second in combinations(player.pieces, 2):
         # Add each co-located pair once, excluding yard and finish.
         if first.position == second.position:
@@ -325,17 +325,17 @@ def legal_moves(state: GameState, dice_roll: int) -> list[Move]:
                 candidates.append(
                     Move(player.player_id, (first.piece_id, second.piece_id))
                 )
-    
+
     occupied = occupancy(state)
     for move in candidates:
         # Where would those pieces go with this roll?
         destination = move_destination(state, move, dice_roll)
-        
+
         if destination is None:
-            # No destination for this selection and roll; 
+            # No destination for this selection and roll;
             # skip before path/landing checks.
             continue
-        
+
         if len(move.piece_ids) == 1:
             # Which pieces does this move refer to?
             _, selected = get_move_pieces(state, move)
