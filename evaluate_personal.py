@@ -21,6 +21,30 @@ EXPERIMENTS = [
         "base_seed": 40000,
         "run_dir": "Results/simple_vs_3random_400g_seed40000",
     },
+    {
+        "name": "Hunter vs three random agents",
+        "lineup": ["hunter", "random", "random", "random"],
+        "base_seed": 110000,
+        "run_dir": "Results/hunter_vs_3random_400g_seed110000",
+    },
+    {
+        "name": "Guardian vs three random agents",
+        "lineup": ["guardian", "random", "random", "random"],
+        "base_seed": 120000,
+        "run_dir": "Results/guardian_vs_3random_400g_seed120000",
+    },
+    {
+        "name": "Personal Agent v2 vs three random agents",
+        "lineup": ["personal_v2", "random", "random", "random"],
+        "base_seed": 130000,
+        "run_dir": "Results/personal_v2_vs_3random_400g_seed130000",
+    },
+    {
+        "name": "Personal Agent v2 vs three simple agents",
+        "lineup": ["personal_v2", "simple", "simple", "simple"],
+        "base_seed": 140000,
+        "run_dir": "Results/personal_v2_vs_3simple_400g_seed140000",
+    },
 ]
 
 
