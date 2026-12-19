@@ -1,6 +1,6 @@
 # Ludo RL — Research Progress
 
-Status updated December 16, 2026. Literature summaries are from an earlier review and have not been rechecked against the PDFs.
+Status updated December 19, 2026. Literature summaries are from an earlier review and have not been rechecked against the PDFs.
 
 ## Project direction
 
@@ -92,10 +92,11 @@ Keep the PPO implementation, network architecture, board representation, rules, 
 
 ## Current progress and next steps
 
-- **Built:** The simulator, human terminal play, three agent types (random, simple heuristic, Personal Agent v1), resumable experiments with balanced seats, and gameplay traces.
-- **Measured:** Three official 400-game comparisons of the hand-designed agents. See [Findings.md](Findings.md). These are not RL results.
-- **Still pending:** RL interface, PPO, self-play, and the controlled research experiments. Broader novelty verification remains open.
-- **Next step:** Find out which of Personal Agent v1's rules matter (ablation), and possibly add an aggressive agent for opponent variety. Then the RL interface.
+- The simulator supports terminal play, traces, resumable experiments and six agent configurations. MixedAgent was retired because its choices closely resembled Simple’s.
+- [Ten baseline experiments](Findings.md) covered 4,000 games. Personal v2 won 65% against three random agents and 25% against three Guardians. These results describe hand-designed policies. PPO training has yet to begin.
+- **Next** — Study one RL decision, then build the action mapping and legal masks. Defer heuristic ablations. Address overlapping random seeds before official training.
+- **Proposed evaluation** — Pilot with Random. Compare a fixed pool of Simple, Hunter and Guardian against snapshot self-play, each with sparse and shaped rewards. Reserve Personal v1 and v2 for final testing, outside training and model selection.
+- Novelty, measurements and the exact opponent sampling plan still need review.
 - **Advisor direction:** The minimum deliverable is the working research platform. Fall focuses on infrastructure; Spring is intended for experiments. The question, baselines, measurements, and optional two-player pilot still need advisor feedback.
 
 **Tentative milestones:** RL interface and first training in January; self-play and reward comparisons in February-March; evaluation in April. These are plans, not completed work. No claim of a new algorithm or empirical RL finding is made yet.

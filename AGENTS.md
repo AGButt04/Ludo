@@ -8,7 +8,7 @@ The provisional research question concerns how training opponents (fixed heurist
 ## Working style
 - Explain the purpose, syntax, and one concrete Ludo example before new implementation. Keep explanations brief and beginner-friendly.
 - The student normally writes the code. Review their work, fix errors in the requested portion, run relevant checks, and explain corrections. Do not implement future tasks unless asked.
-- Group new tasks into small connected sections. As requested November 16, explain assignments in chat and log completed work in `Docs/Infrastructure_Progress.md` afterward; do not pre-log new tasks. Understanding takes priority over deadlines; the student implements the personal agent one rule at a time.
+- Group new tasks into small connected sections. As requested November 16, explain assignments in chat and log completed work in `Docs/Infrastructure_Progress.md` afterward; do not pre-log new tasks. Understanding takes priority over deadlines; introduce RL one concept at a time, with theory before implementation.
 - Mark tasks complete only after checking the code and tests. After roughly 8–10 additional completed tasks, condense their descriptions into short progress rows.
 - Preserve the student's edits. Resolve routine coding details independently; ask about unresolved game rules before implementing behavior that depends on them.
 
@@ -39,4 +39,9 @@ Keep regression tests separate from the short demonstration. Test relevant edge 
 
 ## Current handoff
 
-Tasks 1-63 are done: the engine, three agent types (random, simple, personal), resumable experiments, and three official 400-game results. Next is either an ablation of Personal Agent v1's rules or a contrasting aggressive agent, then the RL interface. Full manual play review and an import test for `human_play.py` remain pending. Preserve the student's understanding: walk through new integrations, avoid one-line task churn, and do not describe tested behavior as exhaustive correctness.
+Updated December 19, 2026. The simulator has six selectable agent configurations, 141 passing tests and ten official 400-game baseline experiments. See [Docs/Findings.md](Docs/Findings.md). MixedAgent was retired. Freeze heuristic development and defer ablations.
+
+- Next lesson is Page 1, the RL loop through one Ludo decision. No coding in that lesson. Page 2 covers the ten single/pair action IDs and legal masks before implementing `RL/actions.py`.
+- Proposed roles are Random for the pilot, Simple/Hunter/Guardian for fixed-opponent training, and Personal v1/v2 for held-out evaluation. Keep both Personal versions out of training and tuning. Self-play will use policy snapshots.
+- Before official PPO trials, address seed reuse across games and confirm the experiment design with the advisor. RL training has not started.
+- Full manual play review and an import test for `human_play.py` remain pending. Avoid claims of exhaustive correctness.

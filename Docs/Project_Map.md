@@ -1,6 +1,6 @@
 # Ludo RL | How the project fits together
 
-December 16, 2026 · Covers the code through Task 63: three agent types (random, simple, personal), experiments with rotated lineups, and the official evaluation script.
+December 19, 2026 · Six selectable agent configurations and ten [official baseline experiments](Findings.md).
 
 **How to use this map.** Go one section at a time. For each diagram, read the numbered arrows in the table below it, open the function it names, and find the line that does it. Answer the **Check yourself** questions *before* opening the hidden answers.
 
@@ -30,7 +30,7 @@ Four layers. Each one only talks to the layer below it.
 |---|---|---|
 | A | Decide which games to play, with which agents in which seats, and resume safely | `run_experiment`, `game_setup` |
 | B | Run the game loop for one game and count turns, moves and errors | `run_game`, `play_agent_roll` |
-| C | Pick one move from a list of legal moves | `choose_move` in `RandomAgent`, `SimpleAgent` and `PersonalAgent` |
+| C | Pick one legal move | Each agent implements `choose_move(state, moves)`. See Section 3. |
 | D | Know the board, decide legality, move pieces and capture | `models.py`, `rules.py`, `engine.py` |
 | E | Turn the finished game into a record, save it, load it back, summarize | `GameResult`, `results_io.py`, `summarize_results` |
 
@@ -48,7 +48,7 @@ Open [run_game.py](../run_game.py) and find `run_game`. Running `python3 run_gam
 | S2 | `initial_state(num_players)` | Builds a `GameState`: players 0..n-1, each with four pieces at position 0 (the yard). No rolls are pending. |
 | S3 | `state.current_player_index = starting_player_index` | Chooses who rolls first. This is a **seat index**, not a color name. |
 | S4 | `Dice(seed)` | A private random generator. The same seed gives the same dice sequence, so a game can be replayed exactly. |
-| S5 | `make_agent(agent_types[index], seed + 1 + player_id)` | Builds one agent per seat ("random" → `RandomAgent`, "simple" → `SimpleAgent`, "personal" → `PersonalAgent`) and stores it in `agents[player_id]`. Each agent gets its own seed, so its choices are repeatable too. |
+| S5 | `make_agent(agent_types[index], seed + 1 + player_id)` | Builds one seeded agent per seat and stores it in `agents[player_id]`. Section 3 lists the six accepted names. |
 | S6 | `GameResult(...)` | Creates the record with all counters at 0 and `agent_types` copied in. |
 | S7 | `if trace is not None` | Optionally writes a `start` event (trace version 2) with the seed, lineup and starting board. |
 
@@ -179,7 +179,9 @@ In [run_game.py](../run_game.py), `play_agent_roll` passes copies to the agent. 
 ```mermaid
 flowchart TD
     M["Copied GameState and legal moves"] -->|"(1)"| R["random_agent.py · RandomAgent"]
-    M -->|"(2)"| H["AGB.py · PersonalAgent"]
+    M -->|"(2)"| H["AGB.py · Personal v1 or v2"]
+    M -->|"(2b)"| T["Simple, Hunter or Guardian"]
+    T -->|"(3b) seeded tie-break"| X
     R -->|"(3) seeded choice"| X["One Move goes back to the runner"]
     H -->|"(4)"| F["Ask the next helper in priority order"]
     F -->|"(5) non-empty list"| S["Seeded choice among those candidates"]
@@ -191,8 +193,9 @@ flowchart TD
 
 | Arrow | What happens |
 |---|---|
-| (1), (2) | `make_agent` decided at setup which class sits in this seat. The runner doesn't know or care which one it is; it just calls `choose_move`. |
+| (1), (2), (2b) | `make_agent` decided at setup which class sits in this seat. The runner doesn't know or care which one it is; it just calls `choose_move`. |
 | (3) | `RandomAgent`: `self.rng.choice(moves)`. Seeded, so the same game gives the same choices. |
+| (3b) | Simple, Hunter and Guardian choose from the first applicable preference in the table below. |
 | (4) | `PersonalAgent.choose_move` walks through its `priorities` list from the top. Each helper takes `(state, moves)` and returns a list of the moves it prefers. |
 | (5) | The **first helper that returns a non-empty list wins**, and the agent picks among that list with its seeded `self.rng.choice`. Later helpers are never asked. |
 | (6) | `[]` means "I have no preference here", **not** "pass". Move on to the next helper. |
@@ -208,12 +211,23 @@ flowchart TD
 | 6 | `deployment_or_protection` | Release a piece, or protect a threatened one? (Below halfway, deploying wins.) |
 | 7 | `safe_square_departure` | Avoid leaving a safe square onto an exposed one when a safe alternative exists |
 | 8 | `blockade_preference` | Keep pairs together on unsafe squares; form a new pair that holds back an opponent single |
-| 9 | `trailing_piece_moves` | Among safe moves, advance the least-progressed track piece |
+| 9 | `trailing_piece_moves` | Among safe track moves, prefer the least advanced piece in v1 or the most advanced in v2. |
 | 10 | `threatened_advancement` | Every choice leaves a threatened piece threatened: advance the most-progressed one |
 
 These ten **calls** implement your strategy Rules 1–8. [Personal_Agent_Design.md](Personal_Agent_Design.md) describes the strategy and why. Whole-turn planning (Rule 9) and finishing priorities (Rule 10) are future work.
 
-**The simple agent.** `SimpleAgent` in [simple_agent.py](../Agents/simple_agent.py) is the baseline opponent: capture if any move captures (safe or not), otherwise move the most advanced piece that can move, with seeded random tie-breaks. It borrows `capture_moves` from a `PersonalAgent` but never uses its priorities. It isn't drawn in the flowchart; it goes from `make_agent` straight to one move, like `RandomAgent`.
+**Agent selection in [make_agent](../run_game.py)**
+
+| Lineup name | Implementation | Decision order |
+|---|---|---|
+| `random` | `RandomAgent` | Uniform choice among legal moves |
+| `simple` | `SimpleAgent` | Capture → front piece |
+| `hunter` | `HunterAgent` | Capture → release → chase the most opposing pieces 1–6 squares ahead on unsafe squares → front piece |
+| `guardian` | `GuardianAgent` | Rescue → release → seek shelter on a safe square, with a friend or in home → front piece |
+| `personal` | `PersonalAgent(advance="last")` | Default v1 priorities above |
+| `personal_v2` | `PersonalAgent(advance="front")` | Same priorities, with the change at step 9 only |
+
+Hunter and Guardian estimate threats by distance. A nearby opponent may still be blocked. Simple borrows capture detection from Personal, and Hunter delegates capture detection and its fallback to Simple. MixedAgent is retired.
 
 **Why does the agent also call the engine?** To ask "what if?" without touching the real game. `simulate_move` makes a `deepcopy`, plays the move on the copy with `play_turn` and returns the copy. `capture_threats` tries every opponent roll 1–6 on such a copy to see whether a piece could be captured. Watch out: `play_turn` on the copy may move to the next seat, so checks after a simulation must pass the **original** player's ID explicitly. The runner applies only the final choice to the real state.
 
@@ -386,7 +400,10 @@ Paths below are relative to `Environment and Implementation/`.
 | `Game/errors.py` | Invalid-move and retry-limit exceptions | `InvalidMoveError`, `AgentRetryLimitError` |
 | `Agents/random_agent.py` | Choose randomly from legal moves | `RandomAgent` |
 | `Agents/simple_agent.py` | Baseline heuristic: capture if possible, else move the front piece | `SimpleAgent` |
-| [Agents/AGB.py](../Agents/AGB.py) | Your personal heuristic: helpers for Rules 1–8 and the priority order | `PersonalAgent.choose_move` |
+| [Agents/hunter_agent.py](../Agents/hunter_agent.py) | Pursue targets | `HunterAgent`, `count_targets`, `chase` |
+| [Agents/guardian_agent.py](../Agents/guardian_agent.py) | Rescue and shelter | `GuardianAgent`, `defensive_moves`, `shelter` |
+| [Agents/helpers.py](../Agents/helpers.py) | Shared move preferences | `release_moves`, `front_moves` |
+| [Agents/AGB.py](../Agents/AGB.py) | Personal v1 and v2 share Rules 1–8 | `PersonalAgent.choose_move` |
 | `run_game.py` | One automated game: setup, roll loop, copies for agents, retries | `make_agent`, `run_game`, `play_agent_roll` |
 | `human_play.py` | You (Red) against three random agents in the terminal | |
 | `Experiments/results_io.py` | Validate, append and load game results | `save_result`, `load_results`, `validate_results` |
@@ -403,14 +420,14 @@ Paths below are relative to `Environment and Implementation/`.
 | Area | Files under `Tests/` |
 |---|---|
 | Basics and game rules | `test_foundations.py`, `test_rules_validation.py`, `test_legal_moves.py`, `test_engine.py`, `test_turns.py` |
-| Agents and experiments | `test_personal_agent.py`, `test_simple_agent.py`, `test_runner.py`, `test_action_recovery.py`, `test_results_io.py`, `test_run_config.py`, `test_experiment.py` |
+| Agents and experiments | `test_personal_agent.py`, `test_simple_agent.py`, `test_hunter_agent.py`, `test_guardian_agent.py`, `test_agent_helpers.py`, `test_runner.py`, `test_action_recovery.py`, `test_results_io.py`, `test_run_config.py`, `test_experiment.py` |
 | Audit evidence | `test_audit.py`, `test_trace.py`, and `sampled_legal_choices.py` (a separate audit, not a unit test) |
 
-Run `python3 -B -m unittest discover -s Tests -q` from `Environment and Implementation/` (124 tests on Dec 16). The [sampled audit](../Review_Evidence/README.md) (`python3 -B -m Tests.sampled_legal_choices`) compares whole legal-choice sets with an independent reference over 64 games. Tests show bounded behavior, not that every game is correct or that a strategy is strong. [Rules.md](Rules.md) records the game variant and [Infrastructure_Progress.md](Infrastructure_Progress.md) records completed work.
+Run `python3 -B -m unittest discover -s Tests -q` from `Environment and Implementation/` (141 tests on Dec 19). The [sampled audit](../Review_Evidence/README.md) (`python3 -B -m Tests.sampled_legal_choices`) compares whole legal-choice sets with an independent reference over 64 games. Tests show bounded behavior, not that every game is correct or that a strategy is strong. [Rules.md](Rules.md) records the game variant and [Infrastructure_Progress.md](Infrastructure_Progress.md) records completed work.
 
 ## Where RL will fit
 
-A learning agent will be one more class with the same `choose_move(state, moves)` shape, so the runner, experiments and summaries above won't need to change. What it needs that doesn't exist yet:
+For evaluation, register a trained policy in `make_agent` with the existing `choose_move(state, moves)` interface. For training, the planned environment will advance the game until the learner’s next decision or the end of the episode.
 - **Observations:** turning a `GameState` (including the pending rolls) into numbers a network can read.
 - **Actions with masks:** a fixed list of possible single/pair moves, with illegal ones masked out using `legal_moves`.
 - **Rewards:** kept separate from the rules: a terminal win/loss, plus optional shaping (one factor of the planned 2×2 experiment).
