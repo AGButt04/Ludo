@@ -190,15 +190,15 @@ Run commands are in the [README](../README.md).
 
 ## Task 61, Parts C2-C3 — Record and summarize agent lineups
 
-**Status:** Complete (December 13, `d9dbef9`). `GameResult.agent_types` stores the agent type in each seat and is validated. Run configs use schema version 3 with `agent_lineup`; `run_experiment(lineup=...)` uses `game_setup` and rejects a different lineup on resume. Summaries add `wins_by_agent` and `win_rates_by_agent_seat`. 117 tests passed.
+**Status:** Complete (December 13, `0973a78`). `GameResult.agent_types` stores the agent type in each seat and is validated. Run configs use schema version 3 with `agent_lineup`; `run_experiment(lineup=...)` uses `game_setup` and rejects a different lineup on resume. Summaries add `wins_by_agent` and `win_rates_by_agent_seat`. 117 tests passed.
 
 ## Task 62 — Simple heuristic opponent
 
-**Status:** Complete (December 16, `df6cd56`). `SimpleAgent` captures if any move captures, safe or not; otherwise it moves the most advanced movable piece. Ties are broken with its seeded generator. A win-first rule was left out: a check of all Red positions and rolls found that whenever a winning move exists it is the only legal move. Registered as `"simple"` in `make_agent`. Seven new tests; 124 pass.
+**Status:** Complete (December 16, `32564a5`). `SimpleAgent` captures if any move captures, safe or not; otherwise it moves the most advanced movable piece. Ties are broken with its seeded generator. A win-first rule was left out: a check of all Red positions and rolls found that whenever a winning move exists it is the only legal move. Registered as `"simple"` in `make_agent`. Seven new tests; 124 pass.
 
 ## Task 63 — Official evaluation
 
-**Status:** Complete (December 16, `4ab9cc5` and `0f4da95`). `evaluate_personal.py` runs a list of official 400-game experiments and reprints finished ones. Results are in [Findings.md](Findings.md).
+**Status:** Complete (December 16, `0033a17` and `2999cf0`). `evaluate_personal.py` runs a list of official 400-game experiments and reprints finished ones. Results are in [Findings.md](Findings.md).
 
 ## Project cleanup
 
@@ -206,11 +206,11 @@ Run commands are in the [README](../README.md).
 
 ## Mixed agent — tried and removed
 
-**Status:** Removed December 17. `MixedAgent` (Simple plus one defense rule) was built and evaluated at `8da77bb`, then dropped: the rule changed only 22 of 25,714 decisions against Simple, so it was not a distinct opponent. Hunter and Guardian replaced it.
+**Status:** Removed December 17. `MixedAgent` (Simple plus one defense rule) was built and evaluated at `5aa5d5c`, then dropped: the rule changed only 22 of 25,714 decisions against Simple, so it was not a distinct opponent. Hunter and Guardian replaced it.
 
 ## Personal Agent v2, Hunter and Guardian
 
-**Status:** Complete (December 18-19). `PersonalAgent(advance="front")` is registered as `"personal_v2"` (`f173276`); v1 is unchanged. `HunterAgent` (`3c56b19`) and `GuardianAgent` (`45c89a0`) are registered as `"hunter"` and `"guardian"`. Rules used by more than one agent live in `Agents/helpers.py` (`c09b574`). 141 tests pass. Official results for experiments 4-10 are in [Findings.md](Findings.md).
+**Status:** Complete (December 18-19). `PersonalAgent(advance="front")` is registered as `"personal_v2"` (`d2885d7`); v1 is unchanged. `HunterAgent` (`69c9228`) and `GuardianAgent` (`0661e0f`) are registered as `"hunter"` and `"guardian"`. Rules used by more than one agent live in `Agents/helpers.py` (`8da2bb0`). 141 tests pass. Official results for experiments 4-10 are in [Findings.md](Findings.md).
 
 ## Workflow
 

@@ -54,7 +54,7 @@ designer, or which of its rules cause the advantage.
 | Seeds | 20000-20399, one per game |
 | Balance | Each of the 16 seat/starting-player combinations played 25 times |
 | Rules | `Rules.md`, rules version 1 |
-| Game, agent and experiment code | commit `0e213ae` |
+| Game, agent and experiment code | commit `45c35e4` |
 | Script | `evaluate_personal.py` |
 | Data | `Results/personal_v1_vs_3random_400g_seed20000/` |
 
@@ -118,7 +118,7 @@ than Personal Agent v1.
 | Seeds | Experiment 2: 30000-30399. Experiment 3: 40000-40399 |
 | Balance | Each of the 16 seat/starting-player combinations played 25 times |
 | Rules | `Rules.md`, rules version 1 |
-| Code and script | commit `df6cd56`, `evaluate_personal.py` |
+| Code and script | commit `32564a5`, `evaluate_personal.py` |
 | Data | `Results/personal_v1_vs_3simple_400g_seed30000/`, `Results/simple_vs_3random_400g_seed40000/` |
 
 In each experiment, all 400 records are present with the expected seeds, seats and
@@ -183,7 +183,7 @@ paired.
 | Seeds | 4: 110000-110399. 5: 120000-120399. 6: 130000-130399. 7: 140000-140399 |
 | Balance | Each of the 16 seat/starting-player combinations played 25 times |
 | Rules | `Rules.md`, rules version 1 |
-| Code and settings | commit `8d62927`, `evaluate_personal.py` |
+| Code and settings | commit `3646c93`, `evaluate_personal.py` |
 | Data | `Results/hunter_vs_3random_400g_seed110000/`, `Results/guardian_vs_3random_400g_seed120000/`, `Results/personal_v2_vs_3random_400g_seed130000/`, `Results/personal_v2_vs_3simple_400g_seed140000/` |
 
 The four experiments ran at the same time in separate processes, using the settings listed
@@ -249,7 +249,7 @@ always v2, Hunter, Guardian, Simple. Effects of who sits next to whom were not t
 | Seeds | 8: 150000-150399. 9: 160000-160399. 10: 170000-170399 |
 | Balance | Each of the 16 seat/starting-player combinations played 25 times |
 | Rules | `Rules.md`, rules version 1 |
-| Code and settings | commit `33f9c64`, `evaluate_personal.py` |
+| Code and settings | commit `e124c07`, `evaluate_personal.py` |
 | Data | `Results/personal_v2_vs_3hunter_400g_seed150000/`, `Results/personal_v2_vs_3guardian_400g_seed160000/`, `Results/v2_hunter_guardian_simple_400g_seed170000/` |
 
 The three experiments ran at the same time in separate processes, using the settings listed
