@@ -1,14 +1,15 @@
 # Infrastructure Progress
 
-Updated December 16, 2026. Log of completed, verified work. Validated research results are in [Findings.md](Findings.md), not here.
+Updated December 23, 2026. Log of completed, verified work. Validated research results are in [Findings.md](Findings.md), not here.
 
 ## Current status
 
 - The engine plays complete two- and four-player games under [Rules.md](Rules.md), with seeded dice, optional traces and agent isolation.
-- Three agent types can sit in any seat: `"random"`, `"simple"` and `"personal"` (Personal Agent v1, [design](Personal_Agent_Design.md)).
+- Six agent types can sit in any seat: `"random"`, `"simple"`, `"hunter"`, `"guardian"`, `"personal"` and `"personal_v2"` ([personal agent design](Personal_Agent_Design.md)).
 - Experiments resume safely, rotate seats and starting players fairly, and count wins by agent type.
-- 124 tests pass. The sampled audit matches an independent reference on 18,130 legal-choice sets. This is evidence, not exhaustive correctness.
-- Pending: a full manual play review and an import test for `human_play.py`. No RL code exists yet.
+- 149 tests pass. The sampled audit matches an independent reference on 18,130 legal-choice sets. This is evidence, not exhaustive correctness.
+- Pending: a full manual play review and an import test for `human_play.py`.
+- RL actions, observations and sparse rewards are done. The environment is in progress; no training has started.
 
 Run commands are in the [README](../README.md).
 
@@ -211,6 +212,10 @@ Run commands are in the [README](../README.md).
 ## Personal Agent v2, Hunter and Guardian
 
 **Status:** Complete (December 18-19). `PersonalAgent(advance="front")` is registered as `"personal_v2"` (`d2885d7`); v1 is unchanged. `HunterAgent` (`69c9228`) and `GuardianAgent` (`0661e0f`) are registered as `"hunter"` and `"guardian"`. Rules used by more than one agent live in `Agents/helpers.py` (`8da2bb0`). 141 tests pass. Official results for experiments 4-10 are in [Findings.md](Findings.md).
+
+## RL pages 2-4: actions, observations and rewards
+
+**Status:** Complete (December 20-21, `342cdf0`). `RL/actions.py` gives the four single and six pair choices fixed IDs 0-9, converts between IDs and `Move`s, and builds a legal-action mask from `legal_moves`. `RL/observations.py` encodes the board as 19 numbers from 0 to 1: the learner's pieces first, then the other players in turn order, the current roll and up to two waiting rolls. `RL/rewards.py` returns 1 for a win, -1 for a loss and 0 otherwise. Masks matched the legal moves in all 34,632 decisions of 100 random games. Eight new tests; 149 pass.
 
 ## Workflow
 

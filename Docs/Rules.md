@@ -1,6 +1,6 @@
 # Ludo Rules Reference
 
-Updated December 16, 2026 (rules unchanged since November 1). These rules describe our chosen variant. The engine implements the gameplay below. A bounded rule/test coverage review and selected trace-event walkthroughs are complete; full manual play review remains pending. This is not an exhaustive proof of correctness.
+Updated December 23, 2026 (rules unchanged since November 1). These rules describe our chosen variant. The engine implements the gameplay below. A bounded rule/test coverage review and selected trace-event walkthroughs are complete; full manual play review remains pending. This is not an exhaustive proof of correctness.
 
 - Keep red as shared square 1. Safe squares are `1, 9, 14, 22, 27, 35, 40, 48`. Rotating the numbering by a whole color interval preserves this set.
 - Different players may share safe squares without capture.
@@ -20,6 +20,7 @@ Updated December 16, 2026 (rules unchanged since November 1). These rules descri
 - Roll the full turn sequence before choosing moves: six grants another roll regardless of available moves; stop at the first non-six or third consecutive six. Capturing or finishing grants no additional roll.
 - Three consecutive sixes cancel the entire sequence before any pieces move; pass to the next player.
 - Otherwise all remaining rolls are visible to the acting player/agent. Use them separately in their original order, choosing a move and recalculating legal choices after each one. A roll with no legal move is consumed without movement. Rolls cannot be reordered or combined.
+- A piece that captures may move again with a later roll in the same turn. Some house rules forbid this; we allow it (confirmed December 23).
 - A winning move ends the game immediately; discard any unused rolls. Future RL observations must expose the remaining rolls. Benchmark comparisons must account for this information being available.
 
 **Remaining decision:** Final two-player seating; creation currently uses adjacent red/green seats. Current yard release is one piece on a six, not paired release.

@@ -1,7 +1,7 @@
 # Ludo RL
 
 A senior CS research project: a reproducible Ludo simulator, hand-designed agents, and
-(next) reinforcement learning experiments.
+(in progress) reinforcement learning experiments.
 
 ## Research goal
 
@@ -48,6 +48,7 @@ python3 -m unittest discover -s Tests -q      # All tests
 |---|---|
 | `Game/` | The referee: board, rules, dice, engine, traces |
 | `Agents/` | `random_agent.py`, `simple_agent.py`, `hunter_agent.py`, `guardian_agent.py`, `AGB.py` (Personal Agent v1 and v2), `helpers.py` (shared rules) |
+| `RL/` | Action IDs and legal-move masks, observations, sparse rewards |
 | `Experiments/` | Running, saving, resuming and summarizing many games |
 | `Tests/` | Regression tests and the sampled legal-move audit |
 | `Results/` | Saved games. Never overwrite |
@@ -66,5 +67,5 @@ python3 -m unittest discover -s Tests -q      # All tests
 | [Infrastructure_Progress](Docs/Infrastructure_Progress.md) | Log of completed tasks |
 | [Archive](Docs/Archive/) | Old documents kept for history |
 
-Not built yet: the RL environment, PPO training, self-play, and the 2x2 research
+In progress: the RL environment. Not built yet: PPO training, self-play, and the 2x2 research
 experiments.

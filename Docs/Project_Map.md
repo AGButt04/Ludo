@@ -1,6 +1,6 @@
 # Ludo RL | How the project fits together
 
-December 19, 2026 · Six selectable agent configurations and ten [official baseline experiments](Findings.md).
+December 23, 2026 · Six selectable agent configurations, ten [official baseline experiments](Findings.md) and the first RL modules.
 
 **How to use this map.** Go one section at a time. For each diagram, read the numbered arrows in the table below it, open the function it names, and find the line that does it. Answer the **Check yourself** questions *before* opening the hidden answers.
 
@@ -404,6 +404,9 @@ Paths below are relative to `Environment and Implementation/`.
 | [Agents/guardian_agent.py](../Agents/guardian_agent.py) | Rescue and shelter | `GuardianAgent`, `defensive_moves`, `shelter` |
 | [Agents/helpers.py](../Agents/helpers.py) | Shared move preferences | `release_moves`, `front_moves` |
 | [Agents/AGB.py](../Agents/AGB.py) | Personal v1 and v2 share Rules 1–8 | `PersonalAgent.choose_move` |
+| [RL/actions.py](../RL/actions.py) | Fixed IDs for the ten moves, and the legal-action mask | `ACTIONS`, `move_to_action`, `action_to_move`, `action_mask` |
+| [RL/observations.py](../RL/observations.py) | The board as 19 numbers, learner first | `observation` |
+| [RL/rewards.py](../RL/rewards.py) | Sparse reward: win 1, loss -1, otherwise 0 | `reward` |
 | `run_game.py` | One automated game: setup, roll loop, copies for agents, retries | `make_agent`, `run_game`, `play_agent_roll` |
 | `human_play.py` | You (Red) against three random agents in the terminal | |
 | `Experiments/results_io.py` | Validate, append and load game results | `save_result`, `load_results`, `validate_results` |
@@ -421,16 +424,17 @@ Paths below are relative to `Environment and Implementation/`.
 |---|---|
 | Basics and game rules | `test_foundations.py`, `test_rules_validation.py`, `test_legal_moves.py`, `test_engine.py`, `test_turns.py` |
 | Agents and experiments | `test_personal_agent.py`, `test_simple_agent.py`, `test_hunter_agent.py`, `test_guardian_agent.py`, `test_agent_helpers.py`, `test_runner.py`, `test_action_recovery.py`, `test_results_io.py`, `test_run_config.py`, `test_experiment.py` |
+| RL modules | `test_rl_actions.py`, `test_rl_observations.py`, `test_rl_rewards.py` |
 | Audit evidence | `test_audit.py`, `test_trace.py`, and `sampled_legal_choices.py` (a separate audit, not a unit test) |
 
-Run `python3 -B -m unittest discover -s Tests -q` from `Environment and Implementation/` (141 tests on Dec 19). The [sampled audit](../Review_Evidence/README.md) (`python3 -B -m Tests.sampled_legal_choices`) compares whole legal-choice sets with an independent reference over 64 games. Tests show bounded behavior, not that every game is correct or that a strategy is strong. [Rules.md](Rules.md) records the game variant and [Infrastructure_Progress.md](Infrastructure_Progress.md) records completed work.
+Run `python3 -B -m unittest discover -s Tests -q` from `Environment and Implementation/` (149 tests on Dec 23). The [sampled audit](../Review_Evidence/README.md) (`python3 -B -m Tests.sampled_legal_choices`) compares whole legal-choice sets with an independent reference over 64 games. Tests show bounded behavior, not that every game is correct or that a strategy is strong. [Rules.md](Rules.md) records the game variant and [Infrastructure_Progress.md](Infrastructure_Progress.md) records completed work.
 
 ## Where RL will fit
 
-For evaluation, register a trained policy in `make_agent` with the existing `choose_move(state, moves)` interface. For training, the planned environment will advance the game until the learner’s next decision or the end of the episode.
-- **Observations:** turning a `GameState` (including the pending rolls) into numbers a network can read.
-- **Actions with masks:** a fixed list of possible single/pair moves, with illegal ones masked out using `legal_moves`.
-- **Rewards:** kept separate from the rules: a terminal win/loss, plus optional shaping (one factor of the planned 2×2 experiment).
+For evaluation, register a trained policy in `make_agent` with the existing `choose_move(state, moves)` interface. For training, the environment (in progress, `RL/ludo_env.py`) will advance the game until the learner’s next decision or the end of the episode.
+- **Observations (built):** a `GameState`, including the pending rolls, as 19 numbers a network can read.
+- **Actions with masks (built):** a fixed list of ten single/pair moves, with illegal ones masked out using `legal_moves`.
+- **Rewards (sparse version built):** kept separate from the rules: a terminal win/loss. Optional shaping comes later (one factor of the planned 2×2 experiment).
 - **Termination vs truncation:** a win ends an episode; a turn-limit cutoff is different and must not be treated as a loss.
 
 Then PPO training, self-play and held-out evaluation. See [Research_Progress.md](Research_Progress.md). None of this is built yet.

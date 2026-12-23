@@ -39,9 +39,11 @@ Keep regression tests separate from the short demonstration. Test relevant edge 
 
 ## Current handoff
 
-Updated December 19, 2026. The simulator has six selectable agent configurations, 141 passing tests and ten official 400-game baseline experiments. See [Docs/Findings.md](Docs/Findings.md). MixedAgent was retired. Freeze heuristic development and defer ablations.
+Updated December 23, 2026. The simulator has six selectable agent configurations, 149 passing tests and ten official 400-game baseline experiments. See [Docs/Findings.md](Docs/Findings.md). MixedAgent was retired. Freeze heuristic development and defer ablations.
 
-- Next lesson is Page 1, the RL loop through one Ludo decision. No coding in that lesson. Page 2 covers the ten single/pair action IDs and legal masks before implementing `RL/actions.py`.
+- RL pages 1-4 are done: the RL loop (theory only), `RL/actions.py`, `RL/observations.py` and `RL/rewards.py`.
+- Page 5, `RL/ludo_env.py`, is in progress and uncommitted. `reset` sets up a game. Next the student writes `play_until_learner`, then `step` and `action_masks`. It is plain Python for now; no third-party library is installed.
+- Rule confirmed December 23: a capturing piece may move again with a later roll in the same turn. Do not change it.
 - Proposed roles are Random for the pilot, Simple/Hunter/Guardian for fixed-opponent training, and Personal v1/v2 for held-out evaluation. Keep both Personal versions out of training and tuning. Self-play will use policy snapshots.
 - Before official PPO trials, address seed reuse across games and confirm the experiment design with the advisor. RL training has not started.
 - Full manual play review and an import test for `human_play.py` remain pending. Avoid claims of exhaustive correctness.

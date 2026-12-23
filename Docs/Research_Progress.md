@@ -94,7 +94,8 @@ Keep the PPO implementation, network architecture, board representation, rules, 
 
 - The simulator supports terminal play, traces, resumable experiments and six agent configurations. MixedAgent was retired because its choices closely resembled Simple’s.
 - [Ten baseline experiments](Findings.md) covered 4,000 games. Personal v2 won 65% against three random agents and 25% against three Guardians. These results describe hand-designed policies. PPO training has yet to begin.
-- **Next** — Study one RL decision, then build the action mapping and legal masks. Defer heuristic ablations. Address overlapping random seeds before official training.
+- The RL action mapping, legal masks, 19-number observation and sparse reward are built and tested.
+- **Next** — Finish the training environment, then study neural networks and PPO before a first run against Random. Defer heuristic ablations. Address overlapping random seeds before official training.
 - **Proposed evaluation** — Pilot with Random. Compare a fixed pool of Simple, Hunter and Guardian against snapshot self-play, each with sparse and shaped rewards. Reserve Personal v1 and v2 for final testing, outside training and model selection.
 - Novelty, measurements and the exact opponent sampling plan still need review.
 - **Advisor direction:** The minimum deliverable is the working research platform. Fall focuses on infrastructure; Spring is intended for experiments. The question, baselines, measurements, and optional two-player pilot still need advisor feedback.
